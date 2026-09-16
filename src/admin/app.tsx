@@ -3,6 +3,7 @@ import type { StrapiApp } from "@strapi/strapi/admin";
 
 import { LivePreview } from "./extensions/PreviewPanel";
 import { VersionsPanel } from "./extensions/VersionsPanel";
+import { mountSsoLogin } from "./extensions/ssoLogin";
 
 /**
  * Canonical colours for the admin panel.
@@ -187,6 +188,10 @@ export default {
     const notificationStyles = document.createElement("style");
     notificationStyles.textContent = NOTIFICATION_STYLES;
     document.head.appendChild(notificationStyles);
+
+    // Offers Ubuntu One sign-in on the login page when the bridge in
+    // src/sso is configured.
+    void mountSsoLogin();
 
     // Mounted in the edit view header, so the docked preview has a home
     // without a card competing with the form for space.

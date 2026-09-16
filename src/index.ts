@@ -3,6 +3,7 @@ import type { Core } from "@strapi/strapi";
 import { EXAMPLE_PAGE } from "./seed/example-page";
 import { PRO_PAGE } from "./seed/pro-page";
 import { registerVersionMiddleware, restoreVersion } from "./versions";
+import { registerSsoRoutes } from "./sso";
 
 /**
  * Actions the anonymous role needs so ubuntu.com can read published
@@ -145,6 +146,7 @@ export default {
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
     await grantPublicReadAccess(strapi);
     registerVersionRoutes(strapi);
+    registerSsoRoutes(strapi);
 
     try {
       await seedExamplePages(strapi);

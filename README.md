@@ -82,6 +82,46 @@ The page then renders with a "this is a draft" banner, `Cache-Control:
 no-store` and `X-Robots-Tag: noindex, nofollow`, so a shared preview link
 never ends up in a search index.
 
+## Signing in with Ubuntu One
+
+Strapi's own admin single sign-on is an Enterprise feature, so this
+install borrows ubuntu.com's login instead. `src/sso/` adds three routes:
+
+| Route | What it does |
+| --- | --- |
+| `GET /ubuntu-sso/status` | Whether the bridge is configured, so the login page knows whether to offer it |
+| `GET /ubuntu-sso/login` | Sends the browser to the website's `/_cms/sso/start` |
+| `GET /ubuntu-sso/callback` | Verifies the assertion and starts an admin session |
+
+The website signs a short-lived assertion naming whoever is signed in
+there; this side checks the signature against `CMS_SSO_SECRET`, that it
+has not expired, and that it was issued for this callback.
+
+It authenticates but does not authorise. The email has to match an
+active admin user here already — nobody is registered automatically, and
+no roles are granted. Add the person under Settings → Administration
+panel → Users first, then they can sign in with Ubuntu One.
+
+While the bridge is configured, Ubuntu One is the only way in. The
+login and sign-up pages drop the email and password form and offer the
+button instead. Unset `CMS_SSO_SECRET` to put the form back — that is
+the recovery route if login.ubuntu.com is unreachable or the secret is
+wrong, since `POST /admin/login` still works and the form returns as
+soon as the bridge is off.
+
+An invitation cannot be taken up this way yet: the account stays
+inactive until someone registers with a password, and single sign-on
+refuses inactive accounts.
+
+Set the same `CMS_SSO_SECRET` here and in the website's `.env`. Unset it
+and the routes are not registered; the login page then shows only the
+ordinary email and password form.
+
+The session handoff uses `@strapi/admin`'s internal session helpers,
+which are not a public API. If a Strapi upgrade moves them, the routes
+are skipped and the boot log says so — email and password login keeps
+working either way.
+
 ## The patterns
 
 Components live in `src/components/`. `shared/` holds the small pieces
@@ -137,6 +177,7 @@ Beyond the standard Strapi variables, `.env` holds:
 | `ROUTE_CHECK_ENFORCE` | `false` turns route conflicts into warnings |
 | `PREVIEW_TOKEN` | Shared with the website, to read drafts |
 | `CACHE_PURGE_SECRET` | Shared with the website, to purge its cache on save |
+| `CMS_SSO_SECRET` | Shared with the website, to verify sign-on assertions |
 | `SEED_EXAMPLE_PAGE` | `true` creates `/cms-example` on an empty database |
 
 ## Deployment notes
