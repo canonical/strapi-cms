@@ -1,0 +1,40 @@
+{
+  "collectionName": "components_vanilla_card_rows",
+  "info": {
+    "displayName": "Card row",
+    "description": "p-card: a row of equal-width cards",
+    "icon": "grid"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "intro": {
+      "type": "richtext"
+    },
+    "cards": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.card",
+      "required": true
+    },
+    "highlight_images": {
+      "type": "boolean",
+      "default": true
+    },
+    "image_aspect_ratio": {
+      "type": "enumeration",
+      "enum": [
+        "square",
+        "ratio_2_3",
+        "ratio_3_2",
+        "ratio_16_9",
+        "cinematic",
+        "auto"
+      ],
+      "default": "ratio_2_3",
+      "required": true
+    }
+  }
+}

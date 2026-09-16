@@ -1,0 +1,15 @@
+{
+  "collectionName": "components_vanilla_cta_blocks",
+  "info": {
+    "displayName": "CTA block",
+    "description": "p-cta-block: a closing call to action",
+    "icon": "cursor"
+  },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "content": { "type": "richtext" },
+    "links": { "type": "component", "repeatable": true, "component": "shared.link", "required": true },
+    "is_dark": { "type": "boolean", "default": false }
+  }
+}

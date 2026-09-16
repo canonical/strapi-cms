@@ -1,0 +1,29 @@
+{
+  "collectionName": "components_vanilla_divided_lists",
+  "info": {
+    "displayName": "Divided list",
+    "description": "vf_divided_section: a heading beside a rule-divided list of entries",
+    "icon": "bulletList"
+  },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "items": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.divided-item",
+      "required": true
+    },
+    "is_split_on_medium": { "type": "boolean", "default": false },
+    "rule": {
+      "type": "enumeration",
+      "enum": ["default", "muted", "highlight", "none"],
+      "default": "default"
+    },
+    "spacing": {
+      "type": "enumeration",
+      "enum": ["default", "shallow", "deep"],
+      "default": "default"
+    }
+  }
+}

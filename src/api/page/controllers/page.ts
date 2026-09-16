@@ -1,0 +1,73 @@
+import { factories } from "@strapi/strapi";
+
+import { normaliseRoute } from "../../../utils/route";
+
+const UID = "api::page.page" as const;
+
+/**
+ * Published content is public — it is a public website — but drafts are
+ * only readable with the shared preview token, so an unpublished page
+ * cannot be pulled out of the CMS by guessing its route.
+ */
+const resolveStatus = (ctx: any): "published" | "draft" | null => {
+  if (ctx.query?.status !== "draft") {
+    return "published";
+  }
+
+  const expected = process.env.PREVIEW_TOKEN;
+  const provided =
+    ctx.request?.header?.["x-preview-token"] ?? ctx.query?.preview_token;
+
+  if (!expected || provided !== expected) {
+    return null;
+  }
+
+  return "draft";
+};
+
+export default factories.createCoreController(UID, ({ strapi }) => ({
+  /**
+   * GET /api/pages/by-route?route=/my-page[&status=draft]
+   *
+   * The website resolves a request path to a page with a single call, so
+   * this returns one document (not a list) or a 404.
+   */
+  async findByRoute(ctx) {
+    const route = normaliseRoute(ctx.query?.route);
+
+    if (!route) {
+      return ctx.badRequest("A 'route' query parameter is required");
+    }
+
+    const status = resolveStatus(ctx);
+
+    if (!status) {
+      return ctx.unauthorized("A valid preview token is required for drafts");
+    }
+
+    const page = await (strapi.service(UID) as any).findByRoute(route, status);
+
+    if (!page) {
+      return ctx.notFound(`No page is published at ${route}`);
+    }
+
+    const sanitised = await (this as any).sanitizeOutput(page, ctx);
+
+    return (this as any).transformResponse(sanitised);
+  },
+
+  /**
+   * GET /api/pages/routes[?status=draft]
+   */
+  async listRoutes(ctx) {
+    const status = resolveStatus(ctx);
+
+    if (!status) {
+      return ctx.unauthorized("A valid preview token is required for drafts");
+    }
+
+    const routes = await (strapi.service(UID) as any).listRoutes(status);
+
+    return { data: routes, meta: { total: routes.length } };
+  },
+}));

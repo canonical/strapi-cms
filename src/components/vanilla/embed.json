@@ -1,0 +1,20 @@
+{
+  "collectionName": "components_vanilla_embeds",
+  "info": {
+    "displayName": "Video embed",
+    "description": "A responsive iframe, e.g. a YouTube video",
+    "icon": "play"
+  },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string", "required": true, "description": "Accessible title for the iframe" },
+    "url": { "type": "string", "required": true, "description": "Embed URL, e.g. https://www.youtube.com/embed/VIDEO_ID" },
+    "caption": { "type": "string" },
+    "width": {
+      "type": "enumeration",
+      "enum": ["fixed", "full", "narrow"],
+      "default": "fixed",
+      "required": true
+    }
+  }
+}

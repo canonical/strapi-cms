@@ -1,0 +1,18 @@
+{
+  "collectionName": "components_vanilla_htmls",
+  "info": {
+    "displayName": "Custom HTML",
+    "description": "An escape hatch for markup Vanilla patterns do not cover",
+    "icon": "code"
+  },
+  "options": {},
+  "attributes": {
+    "content": { "type": "text", "required": true },
+    "width": {
+      "type": "enumeration",
+      "enum": ["fixed", "full"],
+      "default": "fixed",
+      "required": true
+    }
+  }
+}

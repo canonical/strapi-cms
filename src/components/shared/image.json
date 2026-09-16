@@ -1,0 +1,40 @@
+{
+  "collectionName": "components_shared_images",
+  "info": {
+    "displayName": "Image",
+    "description": "An uploaded asset, or a URL on assets.ubuntu.com",
+    "icon": "picture"
+  },
+  "options": {},
+  "attributes": {
+    "file": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["images"]
+    },
+    "url": {
+      "type": "string",
+      "description": "Use instead of File to point at an existing asset, e.g. https://assets.ubuntu.com/v1/..."
+    },
+    "alt": {
+      "type": "string",
+      "default": ""
+    },
+    "width": {
+      "type": "integer"
+    },
+    "height": {
+      "type": "integer"
+    },
+    "hi_def": {
+      "type": "boolean",
+      "default": true
+    },
+    "loading": {
+      "type": "enumeration",
+      "enum": ["lazy", "eager", "auto"],
+      "default": "lazy"
+    }
+  }
+}

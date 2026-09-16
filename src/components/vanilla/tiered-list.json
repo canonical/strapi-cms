@@ -1,0 +1,32 @@
+{
+  "collectionName": "components_vanilla_tiered_lists",
+  "info": {
+    "displayName": "Tiered list",
+    "description": "vf_tiered_list: a heading and intro, then indented feature entries",
+    "icon": "bulletList"
+  },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "intro": { "type": "richtext" },
+    "links": { "type": "component", "repeatable": true, "component": "shared.link" },
+    "items": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.divided-item",
+      "required": true
+    },
+    "is_description_full_width": { "type": "boolean", "default": false },
+    "is_list_full_width_on_tablet": { "type": "boolean", "default": false },
+    "rule": {
+      "type": "enumeration",
+      "enum": ["default", "muted", "highlight", "none"],
+      "default": "default"
+    },
+    "spacing": {
+      "type": "enumeration",
+      "enum": ["default", "shallow", "deep"],
+      "default": "default"
+    }
+  }
+}

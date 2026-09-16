@@ -1,0 +1,23 @@
+{
+  "collectionName": "components_shared_accordion_items",
+  "info": {
+    "displayName": "Accordion item",
+    "description": "A single expandable panel",
+    "icon": "chevronDown"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "content": {
+      "type": "richtext",
+      "required": true
+    },
+    "is_expanded": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

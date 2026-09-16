@@ -1,0 +1,54 @@
+{
+  "collectionName": "components_vanilla_quotes",
+  "info": {
+    "displayName": "Quote",
+    "description": "p-pull-quote: a customer or analyst quote",
+    "icon": "quote"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "description": "Optional heading above the quote, e.g. 'Used by professionals'"
+    },
+    "quote": {
+      "type": "text",
+      "required": true
+    },
+    "citation": {
+      "type": "string",
+      "description": "The person being quoted"
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "logo": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.image"
+    },
+    "citation_title": {
+      "type": "string",
+      "description": "Their job title"
+    },
+    "citation_organisation": {
+      "type": "string",
+      "description": "Their organisation"
+    },
+    "size": {
+      "type": "enumeration",
+      "enum": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "default": "small",
+      "required": true
+    },
+    "is_shallow": {
+      "type": "boolean",
+      "default": false,
+      "description": "Tighter spacing, for a second quote directly below another"
+    }
+  }
+}

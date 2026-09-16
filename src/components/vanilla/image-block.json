@@ -1,0 +1,43 @@
+{
+  "collectionName": "components_vanilla_image_blocks",
+  "info": {
+    "displayName": "Image",
+    "description": "p-image-container: a standalone image with an optional caption",
+    "icon": "picture"
+  },
+  "options": {},
+  "attributes": {
+    "image": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.image",
+      "required": true
+    },
+    "aspect_ratio": {
+      "type": "enumeration",
+      "enum": [
+        "none",
+        "ratio_16_9",
+        "ratio_3_2",
+        "ratio_2_3",
+        "square",
+        "cinematic"
+      ],
+      "default": "none",
+      "required": true
+    },
+    "width": {
+      "type": "enumeration",
+      "enum": [
+        "fixed",
+        "full",
+        "narrow"
+      ],
+      "default": "fixed",
+      "required": true
+    },
+    "caption": {
+      "type": "string"
+    }
+  }
+}

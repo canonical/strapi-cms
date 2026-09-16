@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_vanilla_notifications",
+  "info": {
+    "displayName": "Notification",
+    "description": "p-notification: an inline banner",
+    "icon": "bell"
+  },
+  "options": {},
+  "attributes": {
+    "status": {
+      "type": "enumeration",
+      "enum": ["information", "positive", "caution", "negative"],
+      "default": "information",
+      "required": true
+    },
+    "title": { "type": "string" },
+    "message": { "type": "richtext", "required": true }
+  }
+}

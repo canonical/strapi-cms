@@ -1,0 +1,23 @@
+{
+  "collectionName": "components_vanilla_rich_texts",
+  "info": {
+    "displayName": "Rich text",
+    "description": "A block of Markdown. Supports tables, lists and links.",
+    "icon": "align-left"
+  },
+  "options": {},
+  "attributes": {
+    "content": { "type": "richtext", "required": true },
+    "width": {
+      "type": "enumeration",
+      "enum": ["fixed", "narrow", "full"],
+      "default": "fixed",
+      "required": true
+    },
+    "spacing": {
+      "type": "enumeration",
+      "enum": ["default", "shallow", "none"],
+      "default": "default"
+    }
+  }
+}

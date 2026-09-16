@@ -1,0 +1,35 @@
+{
+  "collectionName": "components_vanilla_accordions",
+  "info": {
+    "displayName": "Accordion",
+    "description": "p-accordion: collapsible panels, e.g. an FAQ",
+    "icon": "chevronDown"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "items": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.accordion-item",
+      "required": true
+    },
+    "allow_multiple_open": {
+      "type": "boolean",
+      "default": false
+    },
+    "layout": {
+      "type": "enumeration",
+      "enum": [
+        "full_width",
+        "fifty_fifty",
+        "twentyfive_seventyfive",
+        "seventyfive_twentyfive"
+      ],
+      "default": "full_width",
+      "required": true
+    }
+  }
+}

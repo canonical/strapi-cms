@@ -1,0 +1,20 @@
+{
+  "collectionName": "components_vanilla_stats",
+  "info": {
+    "displayName": "Statistics",
+    "description": "A row of headline numbers",
+    "icon": "chartBubble"
+  },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string" },
+    "intro": { "type": "richtext" },
+    "items": { "type": "component", "repeatable": true, "component": "shared.stat", "required": true },
+    "columns": {
+      "type": "enumeration",
+      "enum": ["two", "three", "four"],
+      "default": "three",
+      "required": true
+    }
+  }
+}

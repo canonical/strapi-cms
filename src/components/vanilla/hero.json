@@ -1,0 +1,50 @@
+{
+  "collectionName": "components_vanilla_heroes",
+  "info": {
+    "displayName": "Hero",
+    "description": "p-section--hero: the opening statement of the page",
+    "icon": "twitter"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "subtitle": {
+      "type": "text"
+    },
+    "content": {
+      "type": "richtext"
+    },
+    "layout": {
+      "type": "enumeration",
+      "enum": [
+        "fifty_fifty",
+        "twentyfive_seventyfive",
+        "seventyfive_twentyfive",
+        "stacked"
+      ],
+      "default": "fifty_fifty",
+      "required": true
+    },
+    "links": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.link"
+    },
+    "image": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.image"
+    },
+    "is_dark": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_split_on_medium": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

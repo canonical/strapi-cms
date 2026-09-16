@@ -1,0 +1,77 @@
+{
+  "kind": "collectionType",
+  "collectionName": "pages",
+  "info": {
+    "singularName": "page",
+    "pluralName": "pages",
+    "displayName": "Page",
+    "description": "A ubuntu.com page, assembled from Vanilla Framework patterns and served at its own route"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true,
+      "description": "Used as the <h1> fallback and as the browser tab title"
+    },
+    "route": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "regex": "^/[a-z0-9][a-z0-9\\-]*(/[a-z0-9][a-z0-9\\-]*)*$",
+      "description": "The path this page is served at, e.g. /engage/open-source-report. Lowercase, no trailing slash."
+    },
+    "seo": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.seo"
+    },
+    "theme": {
+      "type": "enumeration",
+      "enum": [
+        "default",
+        "paper",
+        "dark"
+      ],
+      "default": "default",
+      "required": true,
+      "description": "Maps to the body class: is-paper / is-dark"
+    },
+    "show_navigation": {
+      "type": "boolean",
+      "default": true
+    },
+    "show_footer": {
+      "type": "boolean",
+      "default": true
+    },
+    "sections": {
+      "type": "dynamiczone",
+      "components": [
+        "vanilla.hero",
+        "vanilla.section",
+        "vanilla.rich-text",
+        "vanilla.card-row",
+        "vanilla.feature-list",
+        "vanilla.tiered-list",
+        "vanilla.media-object-list",
+        "vanilla.divided-list",
+        "vanilla.stats",
+        "vanilla.logo-section",
+        "vanilla.accordion",
+        "vanilla.tabs",
+        "vanilla.quote",
+        "vanilla.notification",
+        "vanilla.image-block",
+        "vanilla.embed",
+        "vanilla.code-snippet",
+        "vanilla.cta-block",
+        "vanilla.separator",
+        "vanilla.html"
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "collectionName": "components_vanilla_logo_sections",
+  "info": {
+    "displayName": "Logo section",
+    "description": "p-logo-section: a grid of partner or product logos",
+    "icon": "apps"
+  },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string" },
+    "logos": { "type": "component", "repeatable": true, "component": "shared.logo", "required": true }
+  }
+}

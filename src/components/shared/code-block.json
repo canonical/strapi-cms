@@ -1,0 +1,30 @@
+{
+  "collectionName": "components_shared_code_blocks",
+  "info": {
+    "displayName": "Code block",
+    "description": "One block inside a code snippet",
+    "icon": "code"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string",
+      "default": "bash"
+    },
+    "content": {
+      "type": "text",
+      "required": true
+    },
+    "is_numbered": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_wrapped": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

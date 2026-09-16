@@ -1,0 +1,23 @@
+{
+  "collectionName": "components_vanilla_separators",
+  "info": {
+    "displayName": "Separator",
+    "description": "p-rule: a horizontal rule with vertical spacing",
+    "icon": "minus"
+  },
+  "options": {},
+  "attributes": {
+    "style": {
+      "type": "enumeration",
+      "enum": ["default", "muted", "highlight", "blank"],
+      "default": "default",
+      "required": true
+    },
+    "spacing": {
+      "type": "enumeration",
+      "enum": ["default", "shallow", "deep"],
+      "default": "default",
+      "required": true
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_vanilla_code_snippets",
+  "info": {
+    "displayName": "Code snippet",
+    "description": "p-code-snippet: one or more blocks of terminal or source code",
+    "icon": "code"
+  },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string" },
+    "blocks": { "type": "component", "repeatable": true, "component": "shared.code-block", "required": true },
+    "width": {
+      "type": "enumeration",
+      "enum": ["fixed", "full"],
+      "default": "fixed",
+      "required": true
+    }
+  }
+}

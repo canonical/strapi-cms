@@ -1,0 +1,87 @@
+{
+  "collectionName": "components_vanilla_sections",
+  "info": {
+    "displayName": "Section",
+    "description": "p-section: a heading with one or two columns of rich text",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "anchor": {
+      "type": "string",
+      "description": "Optional id, so the section can be linked to with #anchor"
+    },
+    "heading_level": {
+      "type": "enumeration",
+      "enum": [
+        "h2",
+        "h3",
+        "h4"
+      ],
+      "default": "h2"
+    },
+    "content": {
+      "type": "richtext"
+    },
+    "aside_content": {
+      "type": "richtext",
+      "description": "Shown in the second column of a split layout"
+    },
+    "layout": {
+      "type": "enumeration",
+      "enum": [
+        "fifty_fifty",
+        "full_width"
+      ],
+      "default": "fifty_fifty",
+      "required": true
+    },
+    "rule": {
+      "type": "enumeration",
+      "enum": [
+        "default",
+        "muted",
+        "highlight",
+        "none"
+      ],
+      "default": "default"
+    },
+    "links": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.link"
+    },
+    "spacing": {
+      "type": "enumeration",
+      "enum": [
+        "default",
+        "shallow",
+        "deep",
+        "none"
+      ],
+      "default": "default"
+    },
+    "background": {
+      "type": "enumeration",
+      "enum": [
+        "none",
+        "light",
+        "accent",
+        "dark"
+      ],
+      "default": "none"
+    },
+    "is_split_on_medium": {
+      "type": "boolean",
+      "default": false,
+      "description": "Keep the two columns side by side on tablet instead of stacking"
+    },
+    "label": {
+      "type": "string",
+      "description": "Small muted heading above the title"
+    }
+  }
+}

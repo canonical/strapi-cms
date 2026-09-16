@@ -1,0 +1,35 @@
+{
+  "collectionName": "components_shared_seos",
+  "info": {
+    "displayName": "SEO",
+    "description": "Metadata for search engines and social sharing",
+    "icon": "search"
+  },
+  "options": {},
+  "attributes": {
+    "meta_title": {
+      "type": "string",
+      "description": "Defaults to the page title. ' | Ubuntu' is appended automatically."
+    },
+    "meta_description": {
+      "type": "text",
+      "maxLength": 300
+    },
+    "meta_image": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.image"
+    },
+    "meta_copydoc": {
+      "type": "string",
+      "description": "URL of the Google Doc this page's copy lives in"
+    },
+    "canonical_url": {
+      "type": "string"
+    },
+    "no_index": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

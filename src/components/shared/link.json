@@ -1,0 +1,41 @@
+{
+  "collectionName": "components_shared_links",
+  "info": {
+    "displayName": "Link",
+    "description": "A call to action, rendered as a Vanilla button or text link",
+    "icon": "link"
+  },
+  "options": {},
+  "attributes": {
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "url": {
+      "type": "string",
+      "required": true
+    },
+    "appearance": {
+      "type": "enumeration",
+      "enum": [
+        "default",
+        "positive",
+        "negative",
+        "base",
+        "link",
+        "text",
+        "soft"
+      ],
+      "default": "default",
+      "required": true
+    },
+    "open_in_new_tab": {
+      "type": "boolean",
+      "default": false
+    },
+    "opens_modal": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}
