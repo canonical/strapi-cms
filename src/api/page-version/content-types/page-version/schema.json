@@ -1,0 +1,39 @@
+{
+  "kind": "collectionType",
+  "collectionName": "page_versions",
+  "info": {
+    "singularName": "page-version",
+    "pluralName": "page-versions",
+    "displayName": "Page version",
+    "description": "A point-in-time snapshot of a page, written automatically on every save"
+  },
+  "options": {
+    "draftAndPublish": false,
+    "comment": "Written by the version middleware; not intended to be edited by hand"
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "page_document_id": {
+      "type": "string",
+      "required": true,
+      "description": "The documentId of the page this snapshot belongs to"
+    },
+    "route": { "type": "string" },
+    "title": { "type": "string" },
+    "action": {
+      "type": "enumeration",
+      "enum": ["create", "update", "publish", "unpublish", "restore"],
+      "default": "update",
+      "required": true
+    },
+    "author": {
+      "type": "string",
+      "description": "The admin user who caused the change, when known"
+    },
+    "snapshot": {
+      "type": "json",
+      "required": true,
+      "description": "The full page document as it stood after the change"
+    }
+  }
+}

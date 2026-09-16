@@ -2,6 +2,7 @@ import type { Core } from "@strapi/strapi";
 
 import { EXAMPLE_PAGE } from "./seed/example-page";
 import { PRO_PAGE } from "./seed/pro-page";
+import { registerVersionMiddleware, restoreVersion } from "./versions";
 
 /**
  * Actions the anonymous role needs so ubuntu.com can read published
@@ -78,11 +79,72 @@ const seedExamplePages = async (strapi: Core.Strapi) => {
   }
 };
 
+
+/**
+ * Admin-authenticated endpoints for the version history.
+ *
+ * Registered straight on the server rather than as an api/ route: routes
+ * under src/api are forced to `content-api`, which authenticates with API
+ * tokens rather than the admin session. Registering here keeps them on
+ * the admin strategy, so the panel in the edit view can call them with
+ * the session the editor already has.
+ */
+const registerVersionRoutes = (strapi: Core.Strapi) => {
+  strapi.server.routes({
+    type: "admin",
+    prefix: "/page-versions",
+    routes: [
+      {
+        method: "GET",
+        path: "/:documentId",
+        handler: async (ctx: any) => {
+          const versions = await strapi
+            .documents("api::page-version.page-version" as any)
+            .findMany({
+              filters: { page_document_id: ctx.params.documentId },
+              fields: ["action", "author", "title", "route", "createdAt"],
+              sort: "createdAt:desc",
+              limit: 50,
+            } as any);
+
+          ctx.body = { data: versions };
+        },
+        config: { policies: ["admin::isAuthenticatedAdmin"] },
+      },
+      {
+        method: "POST",
+        path: "/:versionId/restore",
+        handler: async (ctx: any) => {
+          // `record=false` applies a snapshot as navigation: the page
+          // changes but no new history entry is appended.
+          const record = ctx.query?.record !== "false";
+          const restored = await restoreVersion(strapi, ctx.params.versionId, {
+            record,
+          });
+
+          if (!restored) {
+            ctx.status = 404;
+            ctx.body = { error: "That version no longer exists" };
+            return;
+          }
+
+          ctx.body = { data: { documentId: (restored as any).documentId } };
+        },
+        config: { policies: ["admin::isAuthenticatedAdmin"] },
+      },
+    ],
+  } as any);
+};
+
 export default {
-  register(/* { strapi }: { strapi: Core.Strapi } */) {},
+  register({ strapi }: { strapi: Core.Strapi }) {
+    // Snapshot every page write, so edits can be reviewed and rolled back.
+    registerVersionMiddleware(strapi);
+  },
 
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
     await grantPublicReadAccess(strapi);
+    registerVersionRoutes(strapi);
 
     try {
       await seedExamplePages(strapi);

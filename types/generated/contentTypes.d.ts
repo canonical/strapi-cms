@@ -443,6 +443,45 @@ export interface AdminUser extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiPageVersionPageVersion extends Struct.CollectionTypeSchema {
+  collectionName: 'page_versions';
+  info: {
+    description: 'A point-in-time snapshot of a page, written automatically on every save';
+    displayName: 'Page version';
+    pluralName: 'page-versions';
+    singularName: 'page-version';
+  };
+  options: {
+    comment: 'Written by the version middleware; not intended to be edited by hand';
+    draftAndPublish: false;
+  };
+  attributes: {
+    action: Schema.Attribute.Enumeration<
+      ['create', 'update', 'publish', 'unpublish', 'restore']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'update'>;
+    author: Schema.Attribute.String;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::page-version.page-version'
+    > &
+      Schema.Attribute.Private;
+    page_document_id: Schema.Attribute.String & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    route: Schema.Attribute.String;
+    snapshot: Schema.Attribute.JSON & Schema.Attribute.Required;
+    title: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiPagePage extends Struct.CollectionTypeSchema {
   collectionName: 'pages';
   info: {
@@ -1014,6 +1053,7 @@ declare module '@strapi/strapi' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
+      'api::page-version.page-version': ApiPageVersionPageVersion;
       'api::page.page': ApiPagePage;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;

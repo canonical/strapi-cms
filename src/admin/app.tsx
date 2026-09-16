@@ -1,59 +1,68 @@
+import type * as React from "react";
 import type { StrapiApp } from "@strapi/strapi/admin";
+
+import { LivePreview } from "./extensions/PreviewPanel";
+import { VersionsPanel } from "./extensions/VersionsPanel";
 
 /**
  * Canonical colours for the admin panel.
  *
  * Every value comes from Vanilla Framework's own palette
  * (`scss/_settings_colors.scss`), so the CMS matches the site it
- * publishes to. Tints (100, 200) and shades (600, 700) are blends of the
- * base colour with white and black respectively.
+ * publishes to.
+ *
+ * The brand value sits at 600, not 500: that is the step Strapi fills
+ * buttons with (its own default puts brand indigo #4945ff at 600). With
+ * the brand at 500 the admin's buttons render a shade darker than the
+ * same colour on the website. 500 is a lighter tint for hover, 700 a
+ * darker shade for active, 100/200 backgrounds.
  */
 const UBUNTU_ORANGE = {
   100: "#fdeee9",
   200: "#fad4c7",
-  500: "#e95420", // $color-ubuntu
-  600: "#c4471b",
-  700: "#9e3916",
+  500: "#ed7348",
+  600: "#e95420", // $color-ubuntu
+  700: "#c4471b",
 };
 
 const INFORMATION_BLUE = {
   100: "#e9eef4",
   200: "#c8d6e3",
-  500: "#24598f", // $color-information
-  600: "#1e4b78",
-  700: "#183d61",
+  500: "#4b77a3",
+  600: "#24598f", // $color-information
+  700: "#1e4b78",
 };
 
 const ACCENT_TEAL = {
   100: "#e7f4f6",
   200: "#c3e4e8",
-  500: "#0f95a1", // $color-accent
-  600: "#0d7d87",
-  700: "#0a656d",
+  500: "#3aa8b2",
+  600: "#0f95a1", // $color-accent
+  700: "#0d7d87",
 };
 
 const POSITIVE = {
   100: "#e7f3e9",
   200: "#c3e0c7",
-  500: "#0e8420", // $color-positive
-  600: "#0c6f1b",
-  700: "#0a5a16",
+  500: "#399a48",
+  600: "#0e8420", // $color-positive
+  700: "#0c6f1b",
 };
 
 const NEGATIVE = {
   100: "#f9e8ea",
   200: "#f1c5ca",
-  500: "#c7162b", // $color-negative
-  600: "#a71224",
-  700: "#870f1d",
+  500: "#d14051",
+  600: "#c7162b", // $color-negative
+  700: "#a71224",
 };
 
 const CAUTION = {
   100: "#faf2e6",
   200: "#f2debf",
-  500: "#cc7900", // $color-caution
-  600: "#ab6600",
-  700: "#8b5200",
+  500: "#d5912e",
+  600: "#cc7900", // $color-caution
+  700: "#ab6600",
 };
 
 /** Expand a ramp onto one of Strapi's colour token families. */
@@ -115,11 +124,54 @@ const darkNeutrals = {
 };
 
 /**
- * The Canonical logo, served from the same asset host the website uses.
- * Both config values are used directly as an <img> src.
+ * The Canonical logo lockup, kept in this project's own public/ folder.
+ *
+ * Served locally rather than hotlinked: the original came from a Google
+ * image-cache URL, which is not a stable host to depend on. It has an
+ * opaque white background, so it stays legible on the dark login card
+ * where a transparent dark wordmark would disappear.
  */
-const CANONICAL_LOGO =
-  "https://assets.ubuntu.com/v1/66303ab2-Canonical%2520logo.svg";
+const CANONICAL_LOGO = "/canonical-logo.png";
+
+/**
+ * The Circle of Friends, served from this project's own public/ folder.
+ * Square and transparent, so it holds up in the nav's small logo slot
+ * where the wide Canonical wordmark had to squash to fit.
+ */
+const UBUNTU_COF = "/ubuntu-cof.png";
+
+
+/**
+ * Notifications render on a light tint (danger100 / success100 …) but take
+ * their text from neutral800, which is white in the dark theme — so the
+ * message is invisible. Strapi's own dark theme avoids this by making the
+ * *100 steps dark; ours keeps them light so they match the website, so the
+ * toasts are pinned to a light surface with dark text instead.
+ *
+ * Both values are Vanilla's light theme: background #fff, text #000.
+ *
+ * Scoped to the toast stack — a fixed <ol> of <li>, where the tinted box
+ * is the div directly wrapping [role="alert"] (danger) or [role="status"]
+ * (everything else). SVGs are left alone so the status icon keeps its
+ * colour.
+ */
+const NOTIFICATION_STYLES = `
+  li div:has(> [role="alert"]),
+  li div:has(> [role="status"]) {
+    /* !important so the tint loses whether it arrives from a
+       styled-components class or an inline style. */
+    background-color: #ffffff !important;
+  }
+
+  li:has([role="alert"]) p,
+  li:has([role="alert"]) span,
+  li:has([role="alert"]) button,
+  li:has([role="status"]) p,
+  li:has([role="status"]) span,
+  li:has([role="status"]) button {
+    color: #000000;
+  }
+`;
 
 export default {
   config: {
@@ -127,9 +179,35 @@ export default {
       light: { colors: { ...semanticColors, ...lightNeutrals } },
       dark: { colors: { ...semanticColors, ...darkNeutrals } },
     },
-    menu: { logo: CANONICAL_LOGO },
+    menu: { logo: UBUNTU_COF },
     auth: { logo: CANONICAL_LOGO },
     tutorials: false,
   },
-  bootstrap(_app: StrapiApp) {},
+  bootstrap(app: StrapiApp) {
+    const notificationStyles = document.createElement("style");
+    notificationStyles.textContent = NOTIFICATION_STYLES;
+    document.head.appendChild(notificationStyles);
+
+    // Mounted in the edit view header, so the docked preview has a home
+    // without a card competing with the form for space.
+    const contentManager = app.getPlugin("content-manager") as unknown as {
+      injectComponent?: (
+        page: string,
+        position: string,
+        component: { name: string; Component: React.ComponentType }
+      ) => void;
+    };
+
+    contentManager?.injectComponent?.("editView", "right-links", {
+      name: "cms-live-preview",
+      Component: LivePreview,
+    });
+
+    // Version history sits beside Entry and Preview in the edit view.
+    (
+      contentManager as unknown as {
+        apis?: { addEditViewSidePanel?: (panels: unknown[]) => void };
+      }
+    )?.apis?.addEditViewSidePanel?.([VersionsPanel]);
+  },
 };
