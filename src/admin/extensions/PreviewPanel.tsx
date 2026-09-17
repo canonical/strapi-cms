@@ -5,9 +5,16 @@ import { useFetchClient } from "@strapi/strapi/admin";
 import { unstable_useContentManagerContext as useContentManagerContext } from "@strapi/strapi/admin";
 
 import {
-  PREVIEW_REFRESH_DELAY,
+  DOCUMENT_SAVED_EVENT,
+  DOCUMENT_SAVING_EVENT,
+} from "./documentEvents";
+import {
+  PREVIEW_ARM_TIMEOUT,
   PREVIEW_REFRESH_EVENT,
+  PREVIEW_SETTLE_GRACE,
+  PREVIEW_TYPING_DELAY,
 } from "./previewEvents";
+import type { PreviewPhase } from "./previewEvents";
 
 /**
  * A live preview docked to the right of the edit view.
@@ -431,30 +438,105 @@ const CollapsibleSettings = () => {
 };
 
 /**
- * Hold the preview still for a moment before refetching.
+ * When the preview asks the website for the page again.
  *
- * Saving, stepping through versions and typing in the form all ask for a
- * refresh. Each request restarts the wait, so a burst of typing settles
- * into one reload rather than a reload per keystroke, and the website is
- * asked for the page once things have stopped moving.
+ * Typing is the only thing that wants a fixed wait: it is a burst, and
+ * refreshing per keystroke would hammer the site. Everything else has a
+ * moment it is actually finished, so it says so rather than being timed.
+ *
+ *   schedule()   a keystroke. Restarts the quiet period.
+ *   refreshNow() something already done, like a save that has returned.
+ *   arm()        something under way that will replace the document.
+ *                The spinner goes up now; `contentArrived()` fires the
+ *                refresh when the form has been rebuilt, and `settle()`
+ *                gives up waiting shortly after the server is done when
+ *                the content turned out to be identical.
+ *
+ * So the spinner lasts as long as the work does, rather than always
+ * lasting the same few seconds.
  */
-const useDelayedRefresh = (onRefresh: () => void) => {
+const usePreviewRefresh = (onRefresh: () => void) => {
   const [pending, setPending] = React.useState(false);
-  const timer = React.useRef<number>();
+  const typing = React.useRef<number>();
+  const ceiling = React.useRef<number>();
+  const armed = React.useRef(false);
   const refresh = React.useRef(onRefresh);
   refresh.current = onRefresh;
 
-  const schedule = React.useCallback(() => {
-    setPending(true);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      refresh.current();
-    }, PREVIEW_REFRESH_DELAY);
+  const grace = React.useRef<number>();
+
+  const clearTimers = React.useCallback(() => {
+    window.clearTimeout(typing.current);
+    window.clearTimeout(ceiling.current);
+    window.clearTimeout(grace.current);
   }, []);
 
-  React.useEffect(() => () => window.clearTimeout(timer.current), []);
+  const refreshNow = React.useCallback(() => {
+    armed.current = false;
+    clearTimers();
+    setPending(true);
+    refresh.current();
+  }, [clearTimers]);
 
-  return { pending, setPending, schedule };
+  const schedule = React.useCallback(() => {
+    setPending(true);
+    window.clearTimeout(typing.current);
+    typing.current = window.setTimeout(() => {
+      refresh.current();
+    }, PREVIEW_TYPING_DELAY);
+  }, []);
+
+  const arm = React.useCallback(() => {
+    armed.current = true;
+    setPending(true);
+    clearTimers();
+    ceiling.current = window.setTimeout(() => {
+      if (armed.current) {
+        refreshNow();
+      }
+    }, PREVIEW_ARM_TIMEOUT);
+  }, [clearTimers, refreshNow]);
+
+  /**
+   * The new content has reached the form. This is the moment the preview
+   * is waiting for: the form is what it renders from, so refreshing any
+   * earlier would send the values that are about to be replaced.
+   */
+  const contentArrived = React.useCallback(() => {
+    if (armed.current) {
+      refreshNow();
+    }
+  }, [refreshNow]);
+
+  /**
+   * The server is done. The form may still be a moment behind, so give
+   * it one; if nothing arrives, the content did not change and what is
+   * in the form is already right.
+   */
+  const settle = React.useCallback(() => {
+    if (!armed.current) {
+      return;
+    }
+
+    window.clearTimeout(grace.current);
+    grace.current = window.setTimeout(() => {
+      if (armed.current) {
+        refreshNow();
+      }
+    }, PREVIEW_SETTLE_GRACE);
+  }, [refreshNow]);
+
+  React.useEffect(() => clearTimers, [clearTimers]);
+
+  return {
+    pending,
+    setPending,
+    schedule,
+    refreshNow,
+    arm,
+    contentArrived,
+    settle,
+  };
 };
 
 /** Typing anywhere in the edit form counts as activity. */
@@ -518,64 +600,6 @@ const usePreviewUrl = (
   }, [get, model, documentId, status]);
 
   return url;
-};
-
-/**
- * Reload the preview whenever the document is saved.
- *
- * Keying the frame on the context's `updatedAt` looked like it should be
- * enough, but that value does not change for a component mounted in the
- * edit view header — the save completes and the frame never remounts. So
- * the save is observed at the network layer instead: the content manager
- * PUTs or POSTs to its own endpoint, and a successful write means the
- * draft being previewed has changed.
- *
- * Strapi's afterUpdate lifecycle purges the website's cache before the
- * response is sent, so by the time this fires the site will serve the new
- * content. The short delay is slack for that round trip.
- */
-const useReloadOnSave = (onSaved: () => void) => {
-  const saved = React.useRef(onSaved);
-  saved.current = onSaved;
-
-  React.useEffect(() => {
-    const original = window.fetch;
-
-    window.fetch = async (...args: Parameters<typeof fetch>) => {
-      const response = await original(...args);
-
-      try {
-        const [input, init] = args;
-        const url =
-          typeof input === "string"
-            ? input
-            : input instanceof URL
-              ? input.href
-              : input.url;
-        const method = (
-          init?.method ??
-          (input instanceof Request ? input.method : "GET")
-        ).toUpperCase();
-
-        const isWrite = method === "POST" || method === "PUT";
-        const isDocument = /\/content-manager\/(collection|single)-types\//.test(
-          url
-        );
-
-        if (response.ok && isWrite && isDocument) {
-          window.setTimeout(() => saved.current(), 250);
-        }
-      } catch {
-        // Never let observation break the request itself.
-      }
-
-      return response;
-    };
-
-    return () => {
-      window.fetch = original;
-    };
-  }, []);
 };
 
 /**
@@ -801,29 +825,77 @@ const LivePreview = () => {
   const [frameUrl, setFrameUrl] = React.useState<string | null>(null);
   const buildDraftUrl = useDraftPreviewUrl(url, formValues);
 
-  const { pending, setPending, schedule } = useDelayedRefresh(
-    React.useCallback(async () => {
-      // Resolve the URL at the moment of refresh, so it carries whatever
-      // is in the form right now rather than when the timer started.
-      setFrameUrl(await buildDraftUrl());
-      setNonce((value) => value + 1);
-    }, [buildDraftUrl])
-  );
+  const {
+    pending,
+    setPending,
+    schedule,
+    refreshNow,
+    arm,
+    contentArrived,
+    settle,
+  } = usePreviewRefresh(
+      React.useCallback(async () => {
+        // Resolve the URL at the moment of refresh, so it carries
+        // whatever is in the form right now rather than whatever was
+        // there when the refresh was asked for.
+        setFrameUrl(await buildDraftUrl());
+        setNonce((value) => value + 1);
+      }, [buildDraftUrl])
+    );
 
   // Show the saved draft until the first refresh resolves.
   React.useEffect(() => {
     setFrameUrl(url);
   }, [url]);
 
-  // Everything that should put the preview back in step with the form.
-  useReloadOnSave(schedule);
+  // Typing is a burst, so it waits for quiet.
   useFormActivity(schedule);
 
+  // A save covers the whole round trip: the spinner goes up when the
+  // write leaves, and the preview fetches the page once the write has
+  // landed and the website's cache has been purged with it.
   React.useEffect(() => {
-    window.addEventListener(PREVIEW_REFRESH_EVENT, schedule);
+    window.addEventListener(DOCUMENT_SAVING_EVENT, arm);
+    window.addEventListener(DOCUMENT_SAVED_EVENT, settle);
 
-    return () => window.removeEventListener(PREVIEW_REFRESH_EVENT, schedule);
-  }, [schedule]);
+    return () => {
+      window.removeEventListener(DOCUMENT_SAVING_EVENT, arm);
+      window.removeEventListener(DOCUMENT_SAVED_EVENT, settle);
+    };
+  }, [arm, settle]);
+
+  // The form has been replaced — the saved or restored content has
+  // arrived. If the preview was waiting for exactly that, this is the
+  // moment to fetch the page: the form is what it renders from.
+  const firstValues = React.useRef(true);
+
+  React.useEffect(() => {
+    if (firstValues.current) {
+      firstValues.current = false;
+      return;
+    }
+
+    contentArrived();
+  }, [formValues, contentArrived]);
+
+  React.useEffect(() => {
+    const handler = (event: Event) => {
+      const phase = (event as CustomEvent<{ phase?: PreviewPhase }>).detail
+        ?.phase;
+
+      if (phase === "arm") {
+        arm();
+      } else if (phase === "settle") {
+        settle();
+      } else {
+        refreshNow();
+      }
+    };
+
+    window.addEventListener(PREVIEW_REFRESH_EVENT, handler);
+
+    return () => window.removeEventListener(PREVIEW_REFRESH_EVENT, handler);
+  }, [arm, refreshNow, settle]);
 
   // The spinner stays up past the delay, until the new page has painted.
   React.useEffect(() => {

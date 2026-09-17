@@ -2,7 +2,11 @@ import type { Core } from "@strapi/strapi";
 
 import { EXAMPLE_PAGE } from "./seed/example-page";
 import { PRO_PAGE } from "./seed/pro-page";
-import { registerVersionMiddleware, restoreVersion } from "./versions";
+import {
+  currentVersionIndex,
+  registerVersionMiddleware,
+  restoreVersion,
+} from "./versions";
 import { registerSsoRoutes } from "./sso";
 
 /**
@@ -103,12 +107,30 @@ const registerVersionRoutes = (strapi: Core.Strapi) => {
             .documents("api::page-version.page-version" as any)
             .findMany({
               filters: { page_document_id: ctx.params.documentId },
-              fields: ["action", "author", "title", "route", "createdAt"],
+              fields: [
+                "action",
+                "author",
+                "title",
+                "route",
+                "createdAt",
+                // Read for the comparison below, then left behind: the
+                // panel lists versions, it does not replay them.
+                "snapshot",
+              ],
               sort: "createdAt:desc",
               limit: 50,
             } as any);
 
-          ctx.body = { data: versions };
+          const current = await currentVersionIndex(
+            strapi,
+            ctx.params.documentId,
+            versions.map((version: any) => version.snapshot)
+          );
+
+          ctx.body = {
+            data: versions.map(({ snapshot, ...version }: any) => version),
+            meta: { current },
+          };
         },
         config: { policies: ["admin::isAuthenticatedAdmin"] },
       },

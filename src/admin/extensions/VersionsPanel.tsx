@@ -1,9 +1,14 @@
 import * as React from "react";
 import { useTheme } from "styled-components";
-import { useFetchClient } from "@strapi/strapi/admin";
+import { useFetchClient, useQueryParams } from "@strapi/strapi/admin";
+import {
+  buildValidParams,
+  unstable_useDocument,
+} from "@strapi/content-manager/strapi-admin";
 import type { PanelComponent } from "@strapi/content-manager/strapi-admin";
 
-import { PREVIEW_REFRESH_EVENT } from "./previewEvents";
+import { DOCUMENT_SAVED_EVENT } from "./documentEvents";
+import { requestPreviewRefresh } from "./previewEvents";
 
 /**
  * Version history for a page, navigated like undo/redo.
@@ -13,6 +18,16 @@ import { PREVIEW_REFRESH_EVENT } from "./previewEvents";
  * (src/versions). The arrows step through history and apply each snapshot
  * as they go; stepping does not append new entries, so moving back and
  * forth leaves the history exactly as it was.
+ *
+ * Which version the page is on comes from the server, not from an
+ * assumption that it is the newest one: stepping back records nothing,
+ * so a page opened later can be sitting anywhere in its history.
+ *
+ * Applying a snapshot changes the page on the server, which leaves the
+ * edit form holding the version it was showing before. The form is the
+ * preview's source, so until it catches up the preview would render the
+ * old content. Refetching the document puts both back in step, and
+ * Strapi's form resets itself whenever its initial values change.
  */
 
 type Version = {
@@ -30,11 +45,6 @@ const ACTION_LABELS: Record<string, string> = {
   unpublish: "Unpublished",
   restore: "Restored",
 };
-
-/** How long the preview shows its spinner before refetching. */
-const REFRESH_DELAY = 3500;
-
-const positionKey = (documentId: string) => `cms-version-index-${documentId}`;
 
 const formatWhen = (iso: string) => {
   const when = new Date(iso);
@@ -67,11 +77,34 @@ const arrowStyle = (
   padding: "0.3rem 1rem",
 });
 
-const VersionsPanelContent = ({ documentId }: { documentId?: string }) => {
+type ContentProps = {
+  collectionType: string;
+  documentId?: string;
+  model: string;
+};
+
+const VersionsPanelContent = ({
+  collectionType,
+  documentId,
+  model,
+}: ContentProps) => {
   const theme = useTheme() as unknown as { colors?: Record<string, string> };
   const { get, post } = useFetchClient();
+  const [{ query }] = useQueryParams();
+
+  // The same arguments the edit view uses, so this subscribes to the
+  // document already in the cache rather than a second copy of it —
+  // refetching here is what brings the form up to date.
+  const params = React.useMemo(() => buildValidParams(query), [query]);
+  const { refetch } = unstable_useDocument(
+    { collectionType, model, documentId, params },
+    { skip: !documentId }
+  ) as unknown as { refetch?: () => Promise<unknown> };
   const [versions, setVersions] = React.useState<Version[] | null>(null);
   const [index, setIndex] = React.useState(0);
+  // null when the page matches no saved version: it has been edited and
+  // saved since, or restored from something that has been pruned.
+  const [onAVersion, setOnAVersion] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -84,9 +117,16 @@ const VersionsPanelContent = ({ documentId }: { documentId?: string }) => {
 
     try {
       const response = await get(`/page-versions/${documentId}`);
-      // The endpoint answers { data: Version[] }; the client types it as unknown.
-      const body = response?.data as { data?: Version[] } | undefined;
+      // The endpoint answers { data: Version[], meta: { current } }; the
+      // client types the body as unknown.
+      const body = response?.data as
+        | { data?: Version[]; meta?: { current?: number | null } }
+        | undefined;
+      const current = body?.meta?.current ?? null;
+
       setVersions(body?.data ?? []);
+      setIndex(current ?? 0);
+      setOnAVersion(current !== null);
       setError(null);
     } catch {
       setError("Could not load the history.");
@@ -97,26 +137,26 @@ const VersionsPanelContent = ({ documentId }: { documentId?: string }) => {
     load();
   }, [load]);
 
-  // The page reloads after each step, so remember where we were.
+  // A save records a version, and that version is the newest one, so the
+  // list and the position are both stale the moment the write lands.
+  // Nothing else tells this panel a save happened — Strapi has no hook
+  // for it — so it listens for the write being observed on the network.
   React.useEffect(() => {
-    if (!documentId) {
-      return;
-    }
+    const handler = () => load();
 
-    try {
-      const stored = window.sessionStorage.getItem(positionKey(documentId));
-      setIndex(stored ? Number(stored) : 0);
-    } catch {
-      setIndex(0);
-    }
-  }, [documentId]);
+    window.addEventListener(DOCUMENT_SAVED_EVENT, handler);
+
+    return () => window.removeEventListener(DOCUMENT_SAVED_EVENT, handler);
+  }, [load]);
 
   const step = async (delta: number) => {
     if (!versions || !documentId) {
       return;
     }
 
-    const next = index + delta;
+    // From a page that matches no saved version, back goes to the newest
+    // one rather than skipping over it.
+    const next = onAVersion ? index + delta : 0;
 
     if (next < 0 || next >= versions.length) {
       return;
@@ -124,8 +164,10 @@ const VersionsPanelContent = ({ documentId }: { documentId?: string }) => {
 
     setBusy(true);
 
-    // Start the preview's spinner now; it refetches once the delay is up.
-    window.dispatchEvent(new CustomEvent(PREVIEW_REFRESH_EVENT));
+    // Spinner up now. The preview then waits for the restored version to
+    // reach the form rather than for a fixed delay, so it is showing the
+    // new content by the time the spinner stops.
+    requestPreviewRefresh("arm");
 
     try {
       // record=false: navigating history must not rewrite it.
@@ -133,15 +175,28 @@ const VersionsPanelContent = ({ documentId }: { documentId?: string }) => {
         `/page-versions/${versions[next].documentId}/restore?record=false`
       );
 
-      try {
-        window.sessionStorage.setItem(positionKey(documentId), String(next));
-      } catch {
-        // Losing the position is survivable; the content is applied.
+      setIndex(next);
+      setOnAVersion(true);
+
+      if (refetch) {
+        // Pulls the applied version into the form, so the preview has
+        // the right content to render when its spinner is up.
+        await refetch();
+
+        // The server is done. The preview waits for the restored values
+        // to reach the form before fetching the page, and gives up
+        // waiting shortly after this when they never will — which is
+        // what happens when the restored version matches the one
+        // already on screen.
+        requestPreviewRefresh("settle");
+      } else {
+        // Only if the content manager's document hook has moved: a
+        // reload is heavy-handed but still shows the right page.
+        window.location.reload();
+        return;
       }
 
-      // Reload so the form shows the applied version, after the preview
-      // has had its moment.
-      window.setTimeout(() => window.location.reload(), REFRESH_DELAY);
+      setBusy(false);
     } catch {
       setError("Could not apply that version.");
       setBusy(false);
@@ -171,8 +226,9 @@ const VersionsPanelContent = ({ documentId }: { documentId?: string }) => {
   }
 
   const current = versions[Math.min(index, versions.length - 1)];
-  const atNewest = index <= 0;
-  const atOldest = index >= versions.length - 1;
+  // Off the history entirely: the only way back on is the newest entry.
+  const atNewest = onAVersion ? index <= 0 : true;
+  const atOldest = onAVersion ? index >= versions.length - 1 : false;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.8rem" }}>
@@ -196,7 +252,7 @@ const VersionsPanelContent = ({ documentId }: { documentId?: string }) => {
         </button>
 
         <span style={{ fontSize: "1.2rem", textAlign: "center" }}>
-          {versions.length - index} of {versions.length}
+          {onAVersion ? versions.length - index : "—"} of {versions.length}
         </span>
 
         <button
@@ -212,15 +268,21 @@ const VersionsPanelContent = ({ documentId }: { documentId?: string }) => {
       </div>
 
       <p style={{ fontSize: "1.2rem", margin: 0 }}>
-        {ACTION_LABELS[current.action] ?? current.action}
-        {" · "}
-        {formatWhen(current.createdAt)}
-        {current.author ? (
+        {onAVersion ? (
+          <>
+            {ACTION_LABELS[current.action] ?? current.action}
+            {" · "}
+            {formatWhen(current.createdAt)}
+          </>
+        ) : (
+          "Not on a saved version"
+        )}
+        {onAVersion && current.author ? (
           <span style={{ display: "block", opacity: 0.7 }}>
             {current.author}
           </span>
         ) : null}
-        {atNewest ? (
+        {onAVersion && atNewest ? (
           <span style={{ display: "block", opacity: 0.7 }}>
             Latest version
           </span>
@@ -236,14 +298,24 @@ const VersionsPanelContent = ({ documentId }: { documentId?: string }) => {
   );
 };
 
-export const VersionsPanel: PanelComponent = ({ model, documentId }) => {
+export const VersionsPanel: PanelComponent = ({
+  collectionType,
+  documentId,
+  model,
+}) => {
   if (model !== "api::page.page") {
     return null;
   }
 
   return {
     title: "Version history",
-    content: <VersionsPanelContent documentId={documentId} />,
+    content: (
+      <VersionsPanelContent
+        collectionType={collectionType}
+        documentId={documentId}
+        model={model}
+      />
+    ),
   };
 };
 

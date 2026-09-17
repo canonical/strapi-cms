@@ -3,6 +3,7 @@ import type { StrapiApp } from "@strapi/strapi/admin";
 
 import { LivePreview } from "./extensions/PreviewPanel";
 import { VersionsPanel } from "./extensions/VersionsPanel";
+import { watchDocumentWrites } from "./extensions/documentEvents";
 import { mountSsoLogin } from "./extensions/ssoLogin";
 
 /**
@@ -185,6 +186,11 @@ export default {
     tutorials: false,
   },
   bootstrap(app: StrapiApp) {
+    // Broadcasts saves, which the preview and the version history both
+    // need to hear. Installed here, once, so it outlives the components
+    // that listen for it.
+    watchDocumentWrites();
+
     const notificationStyles = document.createElement("style");
     notificationStyles.textContent = NOTIFICATION_STYLES;
     document.head.appendChild(notificationStyles);

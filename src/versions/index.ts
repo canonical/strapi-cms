@@ -85,6 +85,71 @@ const contentOnly = (document: Record<string, unknown>): any =>
     Object.entries(document).filter(([key]) => !SNAPSHOT_EXCLUDED.has(key))
   );
 
+/**
+ * A stable string for two content trees, so they can be compared. Key
+ * order is not meaningful in JSON and the database does not preserve it,
+ * so it is sorted away before comparing.
+ */
+const canonical = (value: unknown): string => {
+  const normalise = (entry: unknown): unknown => {
+    if (Array.isArray(entry)) {
+      return entry.map(normalise);
+    }
+
+    if (entry && typeof entry === "object") {
+      return Object.fromEntries(
+        Object.entries(entry as Record<string, unknown>)
+          .filter(([, item]) => item !== undefined)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([key, item]) => [key, normalise(item)])
+      );
+    }
+
+    return entry;
+  };
+
+  return JSON.stringify(normalise(value));
+};
+
+/**
+ * Which of these versions the page is sitting on, or null if it matches
+ * none of them.
+ *
+ * The panel cannot assume it is on the newest one. Stepping back through
+ * history leaves the page on an older version without recording
+ * anything, so a page opened later can be sitting anywhere. Guessing
+ * "newest" made the first arrow press look like it did nothing, because
+ * it restored the version already on screen.
+ */
+export const currentVersionIndex = async (
+  strapi: Core.Strapi,
+  pageDocumentId: string,
+  snapshots: unknown[]
+) => {
+  const document = await strapi.documents(PAGE_UID).findOne({
+    documentId: pageDocumentId,
+    status: "draft",
+    populate: deepPopulate(strapi, PAGE_UID) as any,
+  } as any);
+
+  if (!document) {
+    return null;
+  }
+
+  const now = canonical(
+    stripIdentifiers(contentOnly(document as Record<string, unknown>))
+  );
+
+  const index = snapshots.findIndex(
+    (snapshot) =>
+      canonical(
+        stripIdentifiers(contentOnly(snapshot as Record<string, unknown>))
+      ) === now
+  );
+
+  return index === -1 ? null : index;
+};
+
 const currentAuthor = (strapi: Core.Strapi) => {
   const user = strapi.requestContext?.get()?.state?.user as
     | { firstname?: string; lastname?: string; email?: string }
