@@ -199,3 +199,30 @@ Beyond the standard Strapi variables, `.env` holds:
 docker run -d --name strapi   -p 1337:1337   -e NODE_ENV=production   -e HOST=0.0.0.0   -e PORT=1337   -e APP_KEYS="toBeModified1,toBeModified2"   -e JWT_SECRET="toBeModified-jwt-secret"   -e API_TOKEN_SALT="anapitokensalt"   -e ADMIN_JWT_SECRET="youradminjwtsecret"   -e TRANSFER_TOKEN_SALT="transfertokensaltvalue"   -e ENCRYPTION_KEY="yourencryptionkey"   strapi-cms:0.1
 ```
 this will provide necessary environment variables required to start strapi-cms.
+
+## PostgreSQL Integration
+To use PostgreSQL database, Strapi uses `pg` npm depedency. Make sure it is added in `package.json` and run `npm install`.
+- If using PostgreSQL as docker container, then add below env values as well:
+
+```
+--add-host=host.docker.internal:host-gateway \
+-e DATABASE_CLIENT=postgres \
+-e DATABASE_HOST=host.docker.internal \
+-e DATABASE_PORT=5432 \
+-e DATABASE_NAME=strapi \
+-e DATABASE_USERNAME=postgres \
+-e DATABASE_PASSWORD=postgres \
+-e DATABASE_SSL=false
+```
+
+- If running PostgreSQL in local host machine
+
+```
+-e DATABASE_CLIENT=postgres \
+-e DATABASE_HOST=127.0.0.1 \
+-e DATABASE_PORT=5432 \
+-e DATABASE_NAME=strapi \
+-e DATABASE_USERNAME=postgres \
+-e DATABASE_PASSWORD=postgres \
+-e DATABASE_SSL=false
+```
