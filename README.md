@@ -188,3 +188,14 @@ Beyond the standard Strapi variables, `.env` holds:
   provider (S3, GCS) in production, and set `STRAPI_MEDIA_URL` on the
   website if media is served from a different host to the API.
 - `npm run build && npm run start` for a production server.
+
+## Generating .rock OCI image
+
+- This repository already contains the `rockcraft.yaml` file which builds and pack the `.rock` OCI image. 
+- To build the image simply run `rockcraft pack`.
+- To run the generate image using Docker, execute the below command:
+
+```
+docker run -d --name strapi   -p 1337:1337   -e NODE_ENV=production   -e HOST=0.0.0.0   -e PORT=1337   -e APP_KEYS="toBeModified1,toBeModified2"   -e JWT_SECRET="toBeModified-jwt-secret"   -e API_TOKEN_SALT="anapitokensalt"   -e ADMIN_JWT_SECRET="youradminjwtsecret"   -e TRANSFER_TOKEN_SALT="transfertokensaltvalue"   -e ENCRYPTION_KEY="yourencryptionkey"   strapi-cms:0.1
+```
+this will provide necessary environment variables required to start strapi-cms.

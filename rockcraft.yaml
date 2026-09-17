@@ -1,0 +1,33 @@
+name: strapi-cms
+base: ubuntu@24.04
+version: "0.1"
+summary: Strapi headless CMS
+description: |
+  OCI image containing the Strapi headless CMS application.
+license: GPL-3.0
+
+platforms:
+  amd64:
+
+services:
+  strapi:
+    override: replace
+    command: npm run start
+    startup: enabled
+    working-dir: /lib/node_modules/strapi
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "1337"
+
+parts:
+  strapi:
+    plugin: npm
+    source: .
+    npm-include-node: true
+    npm-node-version: "22.14.0"
+    override-build: |
+      craftctl default
+      npm run build
+      mkdir -p "${CRAFT_PART_INSTALL}/lib/node_modules/strapi/dist"
+      cp -r dist/. "${CRAFT_PART_INSTALL}/lib/node_modules/strapi/dist/"
