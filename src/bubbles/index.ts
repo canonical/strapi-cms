@@ -134,6 +134,83 @@ export const slugForRelation = async (
   return (bubble as Bubble | null)?.slug ?? null;
 };
 
+/**
+ * Put a page's denormalised bubble slug back in step with its relation.
+ *
+ * The slug is a copy, kept because the permission condition has to read
+ * a plain column. A copy can drift, and this one did: a page whose
+ * relation said Ceph carried no slug at all, which made it invisible to
+ * everyone whose access comes from that bubble, and made the review
+ * screen report a change that was not an edit.
+ *
+ * Setting it from the write only works when the write mentions the
+ * relation. This reads what is actually stored, so it is right whatever
+ * the write looked like. Written with knex, below the ORM, so it does
+ * not set the lifecycle that called it going again.
+ */
+export const reconcileBubbleSlug = async (
+  strapi: Core.Strapi,
+  id: number | undefined
+): Promise<boolean> => {
+  if (!id) {
+    return false;
+  }
+
+  const row = (await strapi.db.query(PAGE_UID).findOne({
+    where: { id },
+    select: ["id", "bubble_slug"],
+    populate: ["bubble"],
+  })) as { bubble_slug?: string | null; bubble?: { slug?: string } } | null;
+
+  if (!row) {
+    return false;
+  }
+
+  const slug = row.bubble?.slug ?? null;
+
+  if ((row.bubble_slug ?? null) === slug) {
+    return false;
+  }
+
+  const meta = strapi.db.metadata.get(PAGE_UID) as {
+    tableName: string;
+    attributes: Record<string, { columnName?: string }>;
+  };
+
+  const column = meta.attributes.bubble_slug?.columnName ?? "bubble_slug";
+
+  await strapi.db.connection(meta.tableName).where({ id }).update({
+    [column]: slug,
+  });
+
+  return true;
+};
+
+/**
+ * Repair any slug that has already drifted.
+ *
+ * A page whose copy is out of step is invisible to the bubble that owns
+ * it, so this is not cosmetic, and nothing about the page itself says
+ * anything is wrong. Cheap enough to do at every boot.
+ */
+export const reconcileAllBubbleSlugs = async (strapi: Core.Strapi) => {
+  const rows = (await strapi.db.query(PAGE_UID).findMany({
+    select: ["id"],
+  })) as { id: number }[];
+
+  let repaired = 0;
+
+  for (const row of rows) {
+    if (await reconcileBubbleSlug(strapi, row.id)) {
+      repaired += 1;
+    }
+  }
+
+  if (repaired) {
+    strapi.log.info(`Put ${repaired} page bubble slugs back in step`);
+  }
+};
+
 const isBubbleRole = (role: { code?: string }) =>
   typeof role?.code === "string" && role.code.startsWith(ROLE_PREFIX);
 

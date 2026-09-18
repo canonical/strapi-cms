@@ -189,7 +189,14 @@ changing it does not need a second approval, and changing it does,
 whoever pressed the button. The fingerprint ignores `review_status`,
 `reviewed_by`, `reviewed_at` and `publish_at`, so a decision about a
 page, or the scheduler clearing its publish time, is not mistaken for
-an edit to it.
+an edit to it. It ignores `bubble_slug` too: that is a denormalised
+copy of `bubble`, which is counted already, and leaving it in meant
+putting the copy back in step with its relation cost the page its
+approval.
+
+Changing what the fingerprint covers invalidates every one on record.
+Clearing the stored signatures is enough — `settleExistingPages`
+re-signs the published pages at the next boot.
 
 ### You cannot approve your own work
 
@@ -216,6 +223,17 @@ stamps `updatedAt` and `updatedBy` on every update and ignores values
 passed for them, so approving through it would mark the page "Modified"
 for being approved and would make each approver look like its last
 editor — which is exactly what the rule reads.
+
+### The bubble slug is a copy, and copies drift
+
+`bubble_slug` duplicates the `bubble` relation because the permission
+condition has to read a plain column. It drifted in practice: a page
+whose relation said Ceph carried no slug at all, which made it
+invisible to everyone whose access comes from that bubble, with nothing
+about the page to say so. Setting it from the write only works when the
+write mentions the relation, so it is now reconciled from what is
+actually stored after every save, and swept at boot for anything that
+drifted before.
 
 ### Who can review
 
@@ -272,6 +290,19 @@ The screen and the sidebar card are mounted by different extension
 points, in different trees, with no common ancestor to hang a provider
 on. Both read the review through `useReviewState` in
 `src/admin/extensions/reviewState.ts` and keep step through events.
+
+### Publishing ends the round
+
+The comments and the diff both describe one round of review: what
+somebody asked to be changed before this went out, and how the draft
+differed from what was live. Publishing settles both. The diff empties
+itself — draft and published now say the same thing — and the comments
+are removed with it, so the next round does not start under the last
+one's remarks.
+
+That does mean a round's comments do not outlive it. They are a
+conversation about getting a page out, not a record kept about the
+page; the version history is where what changed is kept.
 
 ### Comments
 
