@@ -24,6 +24,23 @@
       "regex": "^/[a-z0-9][a-z0-9\\-]*(/[a-z0-9][a-z0-9\\-]*)*$",
       "description": "The path this page is served at, e.g. /engage/open-source-report. Lowercase, no trailing slash."
     },
+    "bubble": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::bubble.bubble",
+      "inversedBy": "pages",
+      "description": "Which part of the site this belongs to, and so who may edit it. Optional while existing pages are assigned."
+    },
+    "bubble_slug": {
+      "type": "string",
+      "private": false,
+      "pluginOptions": {
+        "content-manager": {
+          "visible": false
+        }
+      },
+      "description": "The bubble's slug, copied from the relation on save. Permission conditions cannot read through a relation (see the page lifecycles), so the check needs it here."
+    },
     "seo": {
       "type": "component",
       "repeatable": false,
@@ -48,6 +65,59 @@
       "type": "boolean",
       "default": true
     },
+    "publish_at": {
+      "type": "datetime",
+      "description": "Publish the page automatically at this time. Set from the Entry card, and cleared once it has happened.",
+      "pluginOptions": {
+        "content-manager": {
+          "visible": false
+        }
+      }
+    },
+    "review_status": {
+      "type": "enumeration",
+      "enum": [
+        "draft",
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "default": "draft",
+      "pluginOptions": {
+        "content-manager": {
+          "visible": false
+        }
+      },
+      "description": "Where the page is in review. Publishing needs 'approved', and any edit sends it back to 'pending'."
+    },
+    "reviewed_by": {
+      "type": "string",
+      "pluginOptions": {
+        "content-manager": {
+          "visible": false
+        }
+      },
+      "description": "Who last approved or rejected it"
+    },
+    "reviewed_at": {
+      "type": "datetime",
+      "pluginOptions": {
+        "content-manager": {
+          "visible": false
+        }
+      },
+      "description": "When they did"
+    },
+    "reviewed_signature": {
+      "type": "string",
+      "maxLength": 64,
+      "pluginOptions": {
+        "content-manager": {
+          "visible": false
+        }
+      },
+      "description": "Fingerprint of the content that was approved. Publishing needs it to still match, so an approval covers the page that was actually read."
+    },
     "sections": {
       "type": "dynamiczone",
       "components": [
@@ -70,7 +140,18 @@
         "vanilla.code-snippet",
         "vanilla.cta-block",
         "vanilla.separator",
-        "vanilla.html"
+        "vanilla.html",
+        "vanilla.blog",
+        "vanilla.card",
+        "vanilla.data-spotlight",
+        "vanilla.in-page-navigation",
+        "vanilla.linked-logo-section",
+        "vanilla.newsletter-signup",
+        "vanilla.pricing-block",
+        "vanilla.resources",
+        "vanilla.rich-horizontal-list",
+        "vanilla.rich-vertical-list",
+        "vanilla.text-spotlight"
       ]
     }
   }

@@ -10,6 +10,8 @@
  */
 import type { Core } from "@strapi/strapi";
 
+import { createHash } from "crypto";
+
 import { deepPopulate } from "../utils/populate";
 
 const PAGE_UID = "api::page.page" as const;
@@ -150,7 +152,90 @@ export const currentVersionIndex = async (
   return index === -1 ? null : index;
 };
 
+/**
+ * A page's content, as the comparison sees it: the stored document with
+ * the bookkeeping columns and the row ids taken off.
+ */
+export const comparableContent = async (
+  strapi: Core.Strapi,
+  documentId: string,
+  status: "draft" | "published"
+): Promise<Record<string, unknown> | null> => {
+  const document = (await strapi.documents(PAGE_UID).findOne({
+    documentId,
+    status,
+    populate: deepPopulate(strapi, PAGE_UID) as any,
+  } as any)) as Record<string, unknown> | null;
+
+  return document
+    ? (stripIdentifiers(contentOnly(document)) as Record<string, unknown>)
+    : null;
+};
+
+/** Whether two content trees say the same thing. */
+export const sameContent = (left: unknown, right: unknown) =>
+  canonical(left) === canonical(right);
+
+/**
+ * A short, stable fingerprint of a page's current draft content.
+ *
+ * Built from the same canonical form the version history compares
+ * against, so two pages fingerprint alike exactly when the history
+ * would call them the same content.
+ *
+ * `alsoExcluded` drops fields that describe how a page is being handled
+ * rather than what it says — its review status, its scheduled publish
+ * time — so a decision about the page, or the scheduler acting on it,
+ * is not mistaken for an edit to it.
+ */
+export const contentSignature = async (
+  strapi: Core.Strapi,
+  documentId: string,
+  alsoExcluded: Iterable<string> = []
+): Promise<string | null> => {
+  const document = (await strapi.documents(PAGE_UID).findOne({
+    documentId,
+    status: "draft",
+    populate: deepPopulate(strapi, PAGE_UID) as any,
+  } as any)) as Record<string, unknown> | null;
+
+  if (!document) {
+    return null;
+  }
+
+  const drop = new Set(alsoExcluded);
+
+  const content = Object.fromEntries(
+    Object.entries(contentOnly(document)).filter(([key]) => !drop.has(key))
+  );
+
+  return createHash("sha256")
+    .update(canonical(stripIdentifiers(content)))
+    .digest("hex");
+};
+
+/**
+ * Set while something that is not a person is writing, so the history
+ * can say what did it. The scheduler uses this; there is no request
+ * context behind a cron job, so the author would otherwise be blank.
+ */
+let attributedTo: string | null = null;
+
+export const recordingAs = async <T>(author: string, work: () => Promise<T>) => {
+  attributedTo = author;
+
+  try {
+    return await work();
+  } finally {
+    attributedTo = null;
+  }
+};
+
 const currentAuthor = (strapi: Core.Strapi) => {
+  if (attributedTo) {
+    return attributedTo;
+  }
+
   const user = strapi.requestContext?.get()?.state?.user as
     | { firstname?: string; lastname?: string; email?: string }
     | undefined;
@@ -258,6 +343,42 @@ export const restoreVersion = async (
   }
 
   return restored;
+};
+
+/**
+ * Take a page's history with it when it is deleted.
+ *
+ * A snapshot points at its page by documentId rather than by a
+ * relation, because a page has one row per status and a relation would
+ * have to pick one of them. Nothing cascades from a plain column, so
+ * the clearing up is done here — otherwise the table keeps the history
+ * of every page ever deleted.
+ */
+export const deleteVersionsFor = async (
+  strapi: Core.Strapi,
+  documentId: string | undefined
+) => {
+  if (!documentId) {
+    return;
+  }
+
+  // Another row with the same documentId means the other status is
+  // still there, and the page as a whole has not gone.
+  const remaining = await strapi.db.query(PAGE_UID).count({
+    where: { documentId },
+  });
+
+  if (remaining > 0) {
+    return;
+  }
+
+  const gone = await strapi.db.query(VERSION_UID).deleteMany({
+    where: { page_document_id: documentId },
+  });
+
+  if (gone?.count) {
+    strapi.log.info(`Removed ${gone.count} versions with ${documentId}`);
+  }
 };
 
 /**

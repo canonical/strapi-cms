@@ -2,6 +2,9 @@ import type * as React from "react";
 import type { StrapiApp } from "@strapi/strapi/admin";
 
 import { LivePreview } from "./extensions/PreviewPanel";
+import { ReviewTab } from "./extensions/ReviewPanel";
+import { SchedulePublish } from "./extensions/SchedulePublish";
+import { DecisionPanel } from "./extensions/DecisionPanel";
 import { VersionsPanel } from "./extensions/VersionsPanel";
 import { watchDocumentWrites } from "./extensions/documentEvents";
 import { mountSsoLogin } from "./extensions/ssoLogin";
@@ -76,16 +79,62 @@ const family = (
     Object.entries(ramp).map(([step, value]) => [`${prefix}${step}`, value])
   );
 
+/** The dark theme's page background; tints are mixed into this. */
+const darkSurface = "#262626";
+
+const RAMPS: [string, Record<number, string>][] = [
+  ["primary", UBUNTU_ORANGE],
+  ["secondary", INFORMATION_BLUE],
+  ["alternative", ACCENT_TEAL],
+  ["success", POSITIVE],
+  ["danger", NEGATIVE],
+  ["warning", CAUTION],
+];
+
 const semanticColors = {
-  ...family("primary", UBUNTU_ORANGE),
-  ...family("secondary", INFORMATION_BLUE),
-  ...family("alternative", ACCENT_TEAL),
-  ...family("success", POSITIVE),
-  ...family("danger", NEGATIVE),
-  ...family("warning", CAUTION),
+  ...Object.fromEntries(
+    RAMPS.flatMap(([prefix, ramp]) => Object.entries(family(prefix, ramp)))
+  ),
   buttonPrimary500: UBUNTU_ORANGE[500],
   buttonPrimary600: UBUNTU_ORANGE[600],
 };
+
+/** Blend two hex colours; `amount` is how much of the first to keep. */
+const mix = (colour: string, into: string, amount: number) => {
+  const channels = (hex: string) => [1, 3, 5].map((at) =>
+    parseInt(hex.slice(at, at + 2), 16)
+  );
+
+  const [r1, g1, b1] = channels(colour);
+  const [r2, g2, b2] = channels(into);
+
+  const blend = (a: number, b: number) =>
+    Math.round(a * amount + b * (1 - amount))
+      .toString(16)
+      .padStart(2, "0");
+
+  return `#${blend(r1, r2)}${blend(g1, g2)}${blend(b1, b2)}`;
+};
+
+/**
+ * The 100 and 200 steps, darkened for the dark theme.
+ *
+ * Strapi uses them as surfaces — the highlight under a hovered menu
+ * option, the tint behind a notification — and pairs them with
+ * neutral800 text, which is white here. Vanilla's own tints are pale,
+ * so shared across both themes they render white text on near-white and
+ * the text disappears. Strapi's own dark theme does the same thing:
+ * its primary100 is #181826 against a #212134 background.
+ *
+ * Everything from 500 up is the brand colour itself and is left alone,
+ * so buttons stay Ubuntu orange in both themes.
+ */
+const darkSemanticColors = Object.fromEntries(
+  RAMPS.flatMap(([prefix, ramp]) => [
+    [`${prefix}100`, mix(ramp[600], darkSurface, 0.12)],
+    [`${prefix}200`, mix(ramp[600], darkSurface, 0.26)],
+  ])
+);
 
 /**
  * Greys from Vanilla's light theme. Strapi's neutral ramp runs light to
@@ -111,7 +160,7 @@ const lightNeutrals = {
  * darkest background and the high steps are text.
  */
 const darkNeutrals = {
-  neutral0: "#262626", // dark-theme background-default
+  neutral0: darkSurface, // dark-theme background-default
   neutral100: "#202020", // dark-theme background-alt
   neutral150: "#2f2f2f", // dark-theme background-inputs
   neutral200: "#373737", // dark-theme background-active
@@ -144,13 +193,15 @@ const UBUNTU_COF = "/ubuntu-cof.png";
 
 
 /**
- * Notifications render on a light tint (danger100 / success100 …) but take
- * their text from neutral800, which is white in the dark theme — so the
- * message is invisible. Strapi's own dark theme avoids this by making the
- * *100 steps dark; ours keeps them light so they match the website, so the
- * toasts are pinned to a light surface with dark text instead.
+ * Toasts are pinned to Vanilla's light surface — #fff on #000 — in both
+ * themes, which is what was asked for and reads as deliberate rather
+ * than as a dark-theme afterthought.
  *
- * Both values are Vanilla's light theme: background #fff, text #000.
+ * It is no longer load-bearing. Notifications take their background
+ * from a *100 step and their text from neutral800, and before
+ * darkSemanticColors existed that was white on near-white in the dark
+ * theme. Those steps are dark now, so removing this would give legible
+ * toasts too, just tinted ones.
  *
  * Scoped to the toast stack — a fixed <ol> of <li>, where the tinted box
  * is the div directly wrapping [role="alert"] (danger) or [role="status"]
@@ -179,7 +230,9 @@ export default {
   config: {
     theme: {
       light: { colors: { ...semanticColors, ...lightNeutrals } },
-      dark: { colors: { ...semanticColors, ...darkNeutrals } },
+      dark: {
+        colors: { ...semanticColors, ...darkSemanticColors, ...darkNeutrals },
+      },
     },
     menu: { logo: UBUNTU_COF },
     auth: { logo: CANONICAL_LOGO },
@@ -214,11 +267,29 @@ export default {
       Component: LivePreview,
     });
 
+    // Renders nothing here; it portals "Publish at" into the Entry
+    // card, which has no injection zone of its own.
+    contentManager?.injectComponent?.("editView", "right-links", {
+      name: "cms-schedule-publish",
+      Component: SchedulePublish,
+    });
+
+    // Also renders nothing in place: it adds the "Pending approval"
+    // tab beside Draft and Published, and takes over the form's panel
+    // when that tab is the chosen one.
+    contentManager?.injectComponent?.("editView", "right-links", {
+      name: "cms-review-tab",
+      Component: ReviewTab,
+    });
+
     // Version history sits beside Entry and Preview in the edit view.
+    // The decision card takes its slot on the Pending approval tab;
+    // each returns null when it is not the one wanted, so only ever one
+    // of them is in the sidebar.
     (
       contentManager as unknown as {
         apis?: { addEditViewSidePanel?: (panels: unknown[]) => void };
       }
-    )?.apis?.addEditViewSidePanel?.([VersionsPanel]);
+    )?.apis?.addEditViewSidePanel?.([VersionsPanel, DecisionPanel]);
   },
 };

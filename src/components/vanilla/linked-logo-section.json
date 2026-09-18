@@ -1,0 +1,44 @@
+{
+  "collectionName": "components_vanilla_vf_linked_logo_sections",
+  "info": {
+    "displayName": "Linked Logo Section",
+    "description": "Generated from vf_linked-logo-section.jinja — Vanilla's vf_linked_logo_section",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "title_text": {
+      "type": "string",
+      "description": "The text to be displayed as the heading"
+    },
+    "links": {
+      "type": "json",
+      "description": "Array of links, each including 'href', 'label', 'text', and 'image_html' — links: shape undocumented; model it by hand"
+    },
+    "layout": {
+      "type": "string",
+      "default": "full-width",
+      "description": "layout: one of 50-50, 25-75, full-width"
+    },
+    "top_rule_variant": {
+      "type": "enumeration",
+      "default": "default",
+      "enum": [
+        "default",
+        "muted",
+        "highlighted",
+        "none"
+      ]
+    },
+    "padding": {
+      "type": "enumeration",
+      "default": "default",
+      "enum": [
+        "deep",
+        "shallow",
+        "default",
+        "none"
+      ]
+    }
+  }
+}

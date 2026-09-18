@@ -203,6 +203,47 @@ export interface VanillaAccordion extends Struct.ComponentSchema {
   };
 }
 
+export interface VanillaBlog extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_vf_blogs';
+  info: {
+    description: "Generated from vf_blog.jinja \u2014 Vanilla's vf_blog";
+    displayName: 'Blog';
+    icon: 'layout';
+  };
+  attributes: {
+    articles: Schema.Attribute.JSON;
+    fallback_image_url: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'https://assets.ubuntu.com/v1/94c82a15-blog_fallback_image.png'>;
+    padding: Schema.Attribute.Enumeration<['deep', 'shallow', 'default']> &
+      Schema.Attribute.DefaultTo<'default'>;
+    template_config: Schema.Attribute.JSON;
+    title: Schema.Attribute.JSON;
+    top_rule_variant: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'default'>;
+  };
+}
+
+export interface VanillaCard extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_vf_cards';
+  info: {
+    description: "Generated from vf_card.jinja \u2014 Vanilla's vf_card";
+    displayName: 'Card';
+    icon: 'layout';
+  };
+  attributes: {
+    author: Schema.Attribute.String;
+    columns: Schema.Attribute.String & Schema.Attribute.DefaultTo<'2'>;
+    date: Schema.Attribute.String;
+    description: Schema.Attribute.String;
+    footer: Schema.Attribute.String;
+    heading: Schema.Attribute.String;
+    image: Schema.Attribute.String;
+    link: Schema.Attribute.String;
+    stacked_image: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'False'>;
+  };
+}
+
 export interface VanillaCardRow extends Struct.ComponentSchema {
   collectionName: 'components_vanilla_card_rows';
   info: {
@@ -255,6 +296,19 @@ export interface VanillaCtaBlock extends Struct.ComponentSchema {
     links: Schema.Attribute.Component<'shared.link', true> &
       Schema.Attribute.Required;
     title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface VanillaDataSpotlight extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_vf_data_spotlights';
+  info: {
+    description: "Generated from vf_data-spotlight.jinja \u2014 Vanilla's vf_data_spotlight";
+    displayName: 'Data Spotlight';
+    icon: 'layout';
+  };
+  attributes: {
+    blocks: Schema.Attribute.JSON;
+    title: Schema.Attribute.JSON;
   };
 }
 
@@ -392,6 +446,45 @@ export interface VanillaImageBlock extends Struct.ComponentSchema {
   };
 }
 
+export interface VanillaInPageNavigation extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_vf_in_page_navigations';
+  info: {
+    description: "Generated from vf_in-page-navigation.jinja \u2014 Vanilla's vf_in_page_navigation";
+    displayName: 'In Page Navigation';
+    icon: 'layout';
+  };
+  attributes: {
+    excludes: Schema.Attribute.JSON;
+    navigation_items: Schema.Attribute.JSON;
+    primary_heading: Schema.Attribute.String & Schema.Attribute.DefaultTo<'h2'>;
+    scope: Schema.Attribute.String & Schema.Attribute.DefaultTo<'full-page'>;
+    secondary_heading: Schema.Attribute.String;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface VanillaLinkedLogoSection extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_vf_linked_logo_sections';
+  info: {
+    description: "Generated from vf_linked-logo-section.jinja \u2014 Vanilla's vf_linked_logo_section";
+    displayName: 'Linked Logo Section';
+    icon: 'layout';
+  };
+  attributes: {
+    layout: Schema.Attribute.String & Schema.Attribute.DefaultTo<'full-width'>;
+    links: Schema.Attribute.JSON;
+    padding: Schema.Attribute.Enumeration<
+      ['deep', 'shallow', 'default', 'none']
+    > &
+      Schema.Attribute.DefaultTo<'default'>;
+    title_text: Schema.Attribute.String;
+    top_rule_variant: Schema.Attribute.Enumeration<
+      ['default', 'muted', 'highlighted', 'none']
+    > &
+      Schema.Attribute.DefaultTo<'default'>;
+  };
+}
+
 export interface VanillaLogoSection extends Struct.ComponentSchema {
   collectionName: 'components_vanilla_logo_sections';
   info: {
@@ -424,6 +517,41 @@ export interface VanillaMediaObjectList extends Struct.ComponentSchema {
   };
 }
 
+export interface VanillaNewsletterSignup extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_vf_newsletter_signups';
+  info: {
+    description: "Generated from vf_newsletter-signup.jinja \u2014 Vanilla's vf_newsletter_signup";
+    displayName: 'Newsletter Signup';
+    icon: 'layout';
+  };
+  attributes: {
+    checkbox_id: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'canonicalUpdatesOptIn'>;
+    checkbox_label: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<"I agree to receive information about Canonical's products and services.">;
+    form_action: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'https://ubuntu.com/marketo/submit'>;
+    form_id: Schema.Attribute.String & Schema.Attribute.Required;
+    hide_newsletter_block_rule: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<false>;
+    input_label: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'Work email'>;
+    layout: Schema.Attribute.String & Schema.Attribute.DefaultTo<'25-75'>;
+    return_url: Schema.Attribute.String & Schema.Attribute.Required;
+    slot_addendum: Schema.Attribute.RichText;
+    slot_description: Schema.Attribute.RichText;
+    slot_hidden_fields: Schema.Attribute.RichText;
+    slot_honeypot_fields: Schema.Attribute.RichText;
+    submit_btn_class: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'js-submit-button'>;
+    title_text: Schema.Attribute.String & Schema.Attribute.Required;
+    top_rule_variant: Schema.Attribute.Enumeration<
+      ['muted', 'highlighted', 'default', 'none']
+    > &
+      Schema.Attribute.DefaultTo<'default'>;
+  };
+}
+
 export interface VanillaNotification extends Struct.ComponentSchema {
   collectionName: 'components_vanilla_notifications';
   info: {
@@ -439,6 +567,24 @@ export interface VanillaNotification extends Struct.ComponentSchema {
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'information'>;
     title: Schema.Attribute.String;
+  };
+}
+
+export interface VanillaPricingBlock extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_vf_pricing_blocks';
+  info: {
+    description: "Generated from vf_pricing-block.jinja \u2014 Vanilla's vf_pricing_block";
+    displayName: 'Pricing Block';
+    icon: 'layout';
+  };
+  attributes: {
+    slot_section_description: Schema.Attribute.RichText;
+    tiers: Schema.Attribute.JSON;
+    title_text: Schema.Attribute.String;
+    top_rule_variant: Schema.Attribute.Enumeration<
+      ['muted', 'highlighted', 'default', 'none']
+    > &
+      Schema.Attribute.DefaultTo<'default'>;
   };
 }
 
@@ -464,6 +610,39 @@ export interface VanillaQuote extends Struct.ComponentSchema {
   };
 }
 
+export interface VanillaResources extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_vf_resourcess';
+  info: {
+    description: "Generated from vf_resources.jinja \u2014 Vanilla's vf_resources";
+    displayName: 'Resources';
+    icon: 'layout';
+  };
+  attributes: {
+    blocks: Schema.Attribute.JSON;
+    padding: Schema.Attribute.Enumeration<['deep', 'shallow', 'default']> &
+      Schema.Attribute.DefaultTo<'default'>;
+    title: Schema.Attribute.JSON;
+  };
+}
+
+export interface VanillaRichHorizontalList extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_vf_rich_horizontal_lists';
+  info: {
+    description: "Generated from vf_rich-horizontal-list.jinja \u2014 Vanilla's vf_rich_horizontal_list";
+    displayName: 'Rich Horizontal List';
+    icon: 'layout';
+  };
+  attributes: {
+    layout: Schema.Attribute.String & Schema.Attribute.DefaultTo<'full-width'>;
+    list_item_style: Schema.Attribute.String;
+    slot_cta: Schema.Attribute.RichText;
+    slot_description: Schema.Attribute.RichText;
+    slot_image: Schema.Attribute.RichText;
+    slot_logo_section_items: Schema.Attribute.RichText;
+    title_text: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
 export interface VanillaRichText extends Struct.ComponentSchema {
   collectionName: 'components_vanilla_rich_texts';
   info: {
@@ -478,6 +657,25 @@ export interface VanillaRichText extends Struct.ComponentSchema {
     width: Schema.Attribute.Enumeration<['fixed', 'narrow', 'full']> &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'fixed'>;
+  };
+}
+
+export interface VanillaRichVerticalList extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_vf_rich_vertical_lists';
+  info: {
+    description: "Generated from vf_rich-vertical-list.jinja \u2014 Vanilla's vf_rich_vertical_list";
+    displayName: 'Rich Vertical List';
+    icon: 'layout';
+  };
+  attributes: {
+    is_flipped: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    items: Schema.Attribute.JSON;
+    media: Schema.Attribute.JSON;
+    padding: Schema.Attribute.Enumeration<['deep', 'shallow', 'default']> &
+      Schema.Attribute.DefaultTo<'default'>;
+    title: Schema.Attribute.JSON;
+    top_rule_variant: Schema.Attribute.Enumeration<['default', 'muted']> &
+      Schema.Attribute.DefaultTo<'default'>;
   };
 }
 
@@ -496,6 +694,8 @@ export interface VanillaSection extends Struct.ComponentSchema {
     > &
       Schema.Attribute.DefaultTo<'none'>;
     content: Schema.Attribute.RichText;
+    embed_title: Schema.Attribute.String;
+    embed_url: Schema.Attribute.String;
     heading_level: Schema.Attribute.Enumeration<['h2', 'h3', 'h4']> &
       Schema.Attribute.DefaultTo<'h2'>;
     is_split_on_medium: Schema.Attribute.Boolean &
@@ -569,6 +769,20 @@ export interface VanillaTabs extends Struct.ComponentSchema {
   };
 }
 
+export interface VanillaTextSpotlight extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_vf_text_spotlights';
+  info: {
+    description: "Generated from vf_text-spotlight.jinja \u2014 Vanilla's vf_text_spotlight";
+    displayName: 'Text Spotlight';
+    icon: 'layout';
+  };
+  attributes: {
+    item_heading_level: Schema.Attribute.String & Schema.Attribute.DefaultTo<2>;
+    list_items: Schema.Attribute.JSON;
+    title_text: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
 export interface VanillaTieredList extends Struct.ComponentSchema {
   collectionName: 'components_vanilla_tiered_lists';
   info: {
@@ -610,24 +824,35 @@ declare module '@strapi/strapi' {
       'shared.stat': SharedStat;
       'shared.tab-item': SharedTabItem;
       'vanilla.accordion': VanillaAccordion;
+      'vanilla.blog': VanillaBlog;
+      'vanilla.card': VanillaCard;
       'vanilla.card-row': VanillaCardRow;
       'vanilla.code-snippet': VanillaCodeSnippet;
       'vanilla.cta-block': VanillaCtaBlock;
+      'vanilla.data-spotlight': VanillaDataSpotlight;
       'vanilla.divided-list': VanillaDividedList;
       'vanilla.embed': VanillaEmbed;
       'vanilla.feature-list': VanillaFeatureList;
       'vanilla.hero': VanillaHero;
       'vanilla.html': VanillaHtml;
       'vanilla.image-block': VanillaImageBlock;
+      'vanilla.in-page-navigation': VanillaInPageNavigation;
+      'vanilla.linked-logo-section': VanillaLinkedLogoSection;
       'vanilla.logo-section': VanillaLogoSection;
       'vanilla.media-object-list': VanillaMediaObjectList;
+      'vanilla.newsletter-signup': VanillaNewsletterSignup;
       'vanilla.notification': VanillaNotification;
+      'vanilla.pricing-block': VanillaPricingBlock;
       'vanilla.quote': VanillaQuote;
+      'vanilla.resources': VanillaResources;
+      'vanilla.rich-horizontal-list': VanillaRichHorizontalList;
       'vanilla.rich-text': VanillaRichText;
+      'vanilla.rich-vertical-list': VanillaRichVerticalList;
       'vanilla.section': VanillaSection;
       'vanilla.separator': VanillaSeparator;
       'vanilla.stats': VanillaStats;
       'vanilla.tabs': VanillaTabs;
+      'vanilla.text-spotlight': VanillaTextSpotlight;
       'vanilla.tiered-list': VanillaTieredList;
     }
   }

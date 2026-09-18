@@ -1,0 +1,40 @@
+{
+  "collectionName": "components_vanilla_vf_blogs",
+  "info": {
+    "displayName": "Blog",
+    "description": "Generated from vf_blog.jinja — Vanilla's vf_blog",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "json",
+      "description": "title: shape undocumented; model it by hand"
+    },
+    "articles": {
+      "type": "json",
+      "description": "articles: shape undocumented; model it by hand"
+    },
+    "template_config": {
+      "type": "json",
+      "description": "template_config: shape undocumented; model it by hand"
+    },
+    "padding": {
+      "type": "enumeration",
+      "default": "default",
+      "enum": [
+        "deep",
+        "shallow",
+        "default"
+      ]
+    },
+    "top_rule_variant": {
+      "type": "string",
+      "default": "default"
+    },
+    "fallback_image_url": {
+      "type": "string",
+      "default": "https://assets.ubuntu.com/v1/94c82a15-blog_fallback_image.png"
+    }
+  }
+}

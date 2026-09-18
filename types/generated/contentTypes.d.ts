@@ -443,6 +443,78 @@ export interface AdminUser extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiBubbleBubble extends Struct.CollectionTypeSchema {
+  collectionName: 'bubbles';
+  info: {
+    description: 'A part of the site and the Launchpad teams that look after it';
+    displayName: 'Bubble';
+    pluralName: 'bubbles';
+    singularName: 'bubble';
+  };
+  options: {
+    comment: 'Defines a section of the site; access is granted per person in Settings \u2192 Users, by ticking its roles';
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::bubble.bubble'
+    > &
+      Schema.Attribute.Private;
+    name: Schema.Attribute.String & Schema.Attribute.Required;
+    pages: Schema.Attribute.Relation<'oneToMany', 'api::page.page'>;
+    prefix: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    publishedAt: Schema.Attribute.DateTime;
+    slug: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiPageCommentPageComment extends Struct.CollectionTypeSchema {
+  collectionName: 'page_comments';
+  info: {
+    description: "A reviewer's note on one part of a page";
+    displayName: 'Page comment';
+    pluralName: 'page-comments';
+    singularName: 'page-comment';
+  };
+  options: {
+    comment: 'Written from the Pending approval tab; not intended to be edited by hand';
+    draftAndPublish: false;
+  };
+  attributes: {
+    author: Schema.Attribute.String;
+    body: Schema.Attribute.Text & Schema.Attribute.Required;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::page-comment.page-comment'
+    > &
+      Schema.Attribute.Private;
+    page_document_id: Schema.Attribute.String & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    resolved: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    section_index: Schema.Attribute.Integer;
+    section_label: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiPageVersionPageVersion extends Struct.CollectionTypeSchema {
   collectionName: 'page_versions';
   info: {
@@ -494,13 +566,56 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
+    bubble: Schema.Attribute.Relation<'manyToOne', 'api::bubble.bubble'>;
+    bubble_slug: Schema.Attribute.String &
+      Schema.Attribute.SetPluginOptions<{
+        'content-manager': {
+          visible: false;
+        };
+      }>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::page.page'> &
       Schema.Attribute.Private;
+    publish_at: Schema.Attribute.DateTime &
+      Schema.Attribute.SetPluginOptions<{
+        'content-manager': {
+          visible: false;
+        };
+      }>;
     publishedAt: Schema.Attribute.DateTime;
+    review_status: Schema.Attribute.Enumeration<
+      ['draft', 'pending', 'approved', 'rejected']
+    > &
+      Schema.Attribute.SetPluginOptions<{
+        'content-manager': {
+          visible: false;
+        };
+      }> &
+      Schema.Attribute.DefaultTo<'draft'>;
+    reviewed_at: Schema.Attribute.DateTime &
+      Schema.Attribute.SetPluginOptions<{
+        'content-manager': {
+          visible: false;
+        };
+      }>;
+    reviewed_by: Schema.Attribute.String &
+      Schema.Attribute.SetPluginOptions<{
+        'content-manager': {
+          visible: false;
+        };
+      }>;
+    reviewed_signature: Schema.Attribute.String &
+      Schema.Attribute.SetPluginOptions<{
+        'content-manager': {
+          visible: false;
+        };
+      }> &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 64;
+      }>;
     route: Schema.Attribute.String &
       Schema.Attribute.Required &
       Schema.Attribute.Unique;
@@ -526,6 +641,17 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
         'vanilla.cta-block',
         'vanilla.separator',
         'vanilla.html',
+        'vanilla.blog',
+        'vanilla.card',
+        'vanilla.data-spotlight',
+        'vanilla.in-page-navigation',
+        'vanilla.linked-logo-section',
+        'vanilla.newsletter-signup',
+        'vanilla.pricing-block',
+        'vanilla.resources',
+        'vanilla.rich-horizontal-list',
+        'vanilla.rich-vertical-list',
+        'vanilla.text-spotlight',
       ]
     >;
     seo: Schema.Attribute.Component<'shared.seo', false>;
@@ -1053,6 +1179,8 @@ declare module '@strapi/strapi' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
+      'api::bubble.bubble': ApiBubbleBubble;
+      'api::page-comment.page-comment': ApiPageCommentPageComment;
       'api::page-version.page-version': ApiPageVersionPageVersion;
       'api::page.page': ApiPagePage;
       'plugin::content-releases.release': PluginContentReleasesRelease;

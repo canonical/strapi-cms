@@ -8,6 +8,7 @@ import {
 import type { PanelComponent } from "@strapi/content-manager/strapi-admin";
 
 import { DOCUMENT_SAVED_EVENT } from "./documentEvents";
+import { useReviewOpen } from "./reviewState";
 import { requestPreviewRefresh } from "./previewEvents";
 
 /**
@@ -303,7 +304,12 @@ export const VersionsPanel: PanelComponent = ({
   documentId,
   model,
 }) => {
-  if (model !== "api::page.page") {
+  // The decision card takes this slot while Pending approval is the tab
+  // on show: a reviewer is deciding on the draft in front of them, not
+  // stepping back through what it used to be.
+  const reviewIsOpen = useReviewOpen();
+
+  if (model !== "api::page.page" || reviewIsOpen) {
     return null;
   }
 

@@ -30,6 +30,14 @@
       "type": "richtext",
       "description": "Shown in the second column of a split layout"
     },
+    "embed_url": {
+      "type": "string",
+      "description": "A video to sit at the top of the second column, above the body copy \u2014 e.g. https://www.youtube.com/embed/xyz"
+    },
+    "embed_title": {
+      "type": "string",
+      "description": "What the video is, for screen readers"
+    },
     "layout": {
       "type": "enumeration",
       "enum": [

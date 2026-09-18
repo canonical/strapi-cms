@@ -1,0 +1,33 @@
+{
+  "kind": "collectionType",
+  "collectionName": "page_comments",
+  "info": {
+    "singularName": "page-comment",
+    "pluralName": "page-comments",
+    "displayName": "Page comment",
+    "description": "A reviewer's note on one part of a page"
+  },
+  "options": {
+    "draftAndPublish": false,
+    "comment": "Written from the Pending approval tab; not intended to be edited by hand"
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "page_document_id": {
+      "type": "string",
+      "required": true,
+      "description": "The documentId of the page being reviewed"
+    },
+    "section_index": {
+      "type": "integer",
+      "description": "Which section it is about; empty means the page as a whole"
+    },
+    "section_label": {
+      "type": "string",
+      "description": "What that section was called when the comment was left, so it still reads sensibly after a reorder"
+    },
+    "body": { "type": "text", "required": true },
+    "author": { "type": "string" },
+    "resolved": { "type": "boolean", "default": false }
+  }
+}

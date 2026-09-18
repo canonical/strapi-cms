@@ -1,0 +1,24 @@
+{
+  "collectionName": "components_vanilla_vf_text_spotlights",
+  "info": {
+    "displayName": "Text Spotlight",
+    "description": "Generated from vf_text-spotlight.jinja — Vanilla's vf_text_spotlight",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "title_text": {
+      "type": "string",
+      "required": true
+    },
+    "item_heading_level": {
+      "type": "string",
+      "default": 2,
+      "description": "item_heading_level: one of 2, 4"
+    },
+    "list_items": {
+      "type": "json",
+      "description": "list_items: shape undocumented; model it by hand"
+    }
+  }
+}

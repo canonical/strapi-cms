@@ -1,0 +1,40 @@
+{
+  "collectionName": "components_vanilla_vf_cards",
+  "info": {
+    "displayName": "Card",
+    "description": "Generated from vf_card.jinja — Vanilla's vf_card",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "columns": {
+      "type": "string",
+      "default": "2"
+    },
+    "link": {
+      "type": "string"
+    },
+    "heading": {
+      "type": "string"
+    },
+    "image": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string"
+    },
+    "footer": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "stacked_image": {
+      "type": "string",
+      "default": "False"
+    }
+  }
+}
