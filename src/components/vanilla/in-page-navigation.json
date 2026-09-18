@@ -1,0 +1,37 @@
+{
+  "collectionName": "components_vanilla_vf_in_page_navigations",
+  "info": {
+    "displayName": "In Page Navigation",
+    "description": "Generated from vf_in-page-navigation.jinja — Vanilla's vf_in_page_navigation",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "description": "The text to be displayed as the title. Defauts to None and doesn\"t render."
+    },
+    "navigation_items": {
+      "type": "json",
+      "description": "A list of navigation items to be included in the in-page navigation. Each item is an object with the following properties: — navigation_items: shape undocumented; model it by hand"
+    },
+    "scope": {
+      "type": "string",
+      "default": "full-page",
+      "description": "Rendering mode for navigation items."
+    },
+    "primary_heading": {
+      "type": "string",
+      "default": "h2",
+      "description": "The heading level to treat as primary. Accepts \"h2\" or \"h3\"."
+    },
+    "secondary_heading": {
+      "type": "string",
+      "description": "The heading level to treat as secondary. Accepts \"h3\" or \"h4\""
+    },
+    "excludes": {
+      "type": "json",
+      "description": "A list of exclusions for headings (only applies when scope=\"full-page\"). — excludes: shape undocumented; model it by hand"
+    }
+  }
+}

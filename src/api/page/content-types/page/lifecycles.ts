@@ -1,5 +1,8 @@
 import { errors } from "@strapi/utils";
 
+import { bubblePrefixes, slugForRelation } from "../../../../bubbles";
+import { assertApproved, deleteCommentsFor } from "../../../../review";
+import { deleteVersionsFor } from "../../../../versions";
 import { normaliseRoute, validateRoute } from "../../../../utils/route";
 
 const UID = "api::page.page" as const;
@@ -151,6 +154,30 @@ const resolveDocumentId = async (event: any): Promise<string | undefined> => {
   return row?.documentId;
 };
 
+/**
+ * Copy the bubble's slug onto the page.
+ *
+ * The permission condition that decides who can see a page has to read
+ * a plain field: Strapi evaluates it in memory against the fetched
+ * entity when a single page is opened, and relations are not populated
+ * for that check, so `bubble.slug` is always undefined there. Keeping
+ * the slug on the page itself is what makes the rule work in both the
+ * list and the edit view.
+ */
+const applyBubbleSlug = async (event: any) => {
+  const { data } = event.params;
+
+  if (!data || !("bubble" in data)) {
+    return;
+  }
+
+  const slug = await slugForRelation(strapi, data.bubble);
+
+  if (slug !== undefined) {
+    data.bubble_slug = slug;
+  }
+};
+
 const applyRouteRules = async (event: any, isCreate: boolean) => {
   const { data } = event.params;
 
@@ -161,7 +188,9 @@ const applyRouteRules = async (event: any, isCreate: boolean) => {
   const documentId = await resolveDocumentId(event);
 
   const route = normaliseRoute(data.route);
-  const problem = validateRoute(route);
+  // A section root like /pro is reserved until a bubble claims it, so
+  // the check needs to know which prefixes bubbles own.
+  const problem = validateRoute(route, await bubblePrefixes(strapi));
 
   if (problem) {
     throw new ApplicationError(problem, { route: data.route });
@@ -180,10 +209,31 @@ const applyRouteRules = async (event: any, isCreate: boolean) => {
 
 export default {
   async beforeCreate(event: any) {
+    await applyBubbleSlug(event);
     await applyRouteRules(event, true);
+
+    // Publishing does not update the draft — it writes a second row
+    // with the same documentId and publishedAt set. So the gate has to
+    // be here as well as on update, or it never fires for the case it
+    // exists for.
+    const { data } = event.params;
+
+    if (data?.publishedAt && data?.documentId) {
+      await assertApproved(strapi, data.documentId);
+    }
   },
   async beforeUpdate(event: any) {
+    await applyBubbleSlug(event);
     await applyRouteRules(event, false);
+
+    const { data } = event.params;
+
+    // Publishing writes publishedAt. That is the moment to insist on an
+    // approval — in the lifecycle, so the API and any script are held to
+    // it too, not just the button in the panel.
+    if (data?.publishedAt) {
+      await assertApproved(strapi, await resolveDocumentId(event));
+    }
   },
   async afterCreate(event: any) {
     await purgeWebsiteCache(event.result?.route);
@@ -193,5 +243,9 @@ export default {
   },
   async afterDelete(event: any) {
     await purgeWebsiteCache(event.result?.route);
+
+    // Neither of these cascades: both point at the page by documentId.
+    await deleteCommentsFor(strapi, event.result?.documentId);
+    await deleteVersionsFor(strapi, event.result?.documentId);
   },
 };

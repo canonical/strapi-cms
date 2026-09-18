@@ -3,6 +3,7 @@ import path from "path";
 
 import type { Core } from "@strapi/strapi";
 
+
 /**
  * Signing in to the CMS with an Ubuntu One account.
  *
@@ -18,7 +19,9 @@ import type { Core } from "@strapi/strapi";
  *
  * The assertion authenticates; it does not authorise. An account has to
  * exist here and be active already, so holding an Ubuntu One account is
- * not by itself a way in, and nobody is auto-registered.
+ * not by itself a way in, and nobody is auto-registered. What someone
+ * may edit is whatever roles they have been given in Settings → Users,
+ * which nothing here touches.
  *
  * Caveat, deliberately: the session handoff below reaches into
  * @strapi/admin's internals, which are not a public API and may move on
@@ -102,7 +105,6 @@ const isEnabled = () => Boolean(secret() && websiteUrl());
 type Claims = {
   email: string;
   fullname?: string;
-  teams?: string[];
   callback: string;
   exp: number;
 };

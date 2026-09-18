@@ -4,6 +4,7 @@ import { useTheme } from "styled-components";
 import { useFetchClient } from "@strapi/strapi/admin";
 import { unstable_useContentManagerContext as useContentManagerContext } from "@strapi/strapi/admin";
 
+
 import {
   DOCUMENT_SAVED_EVENT,
   DOCUMENT_SAVING_EVENT,
@@ -154,94 +155,194 @@ const useDockStyles = (isDocked: boolean) => {
  * with exactly two children. Inline styles are saved and restored, so
  * undocking puts the layout back exactly as it was.
  */
+/**
+ * The colour behind the edit view, for anything that has to sit over it
+ * opaquely. Walks up from the content until something actually paints,
+ * because the nearer elements are all transparent.
+ */
+const pageBackground = (from: Element | null): string => {
+  for (
+    let element = from;
+    element instanceof HTMLElement;
+    element = element.parentElement
+  ) {
+    const colour = window.getComputedStyle(element).backgroundColor;
+
+    if (colour && colour !== "transparent" && !colour.endsWith(", 0)")) {
+      return colour;
+    }
+  }
+
+  return "inherit";
+};
+
+/** The edit view's two-column grid: the form, and the cards beside it. */
+const findEditGrid = () => {
+  const main = document.querySelector("[data-strapi-main-content]");
+
+  if (!main) {
+    return null;
+  }
+
+  const grid = Array.from(main.querySelectorAll("*")).find(
+    (element) =>
+      element.children.length === 2 &&
+      window.getComputedStyle(element).display === "grid"
+  ) as HTMLElement | undefined;
+
+  return grid ? { main, grid } : null;
+};
+
 const useStackedPanels = (isDocked: boolean) => {
   React.useEffect(() => {
-    if (!isDocked) {
-      return;
-    }
+    /** Style one grid, and hand back the way to put it as it was. */
+    const dress = (main: Element, grid: HTMLElement) => {
+      const [form, panels] = Array.from(grid.children) as HTMLElement[];
+      const saved: Array<[HTMLElement, string]> = [];
 
-    const main = document.querySelector("[data-strapi-main-content]");
+      const restyle = (element: HTMLElement, styles: Partial<CSSStyleDeclaration>) => {
+        saved.push([element, element.style.cssText]);
+        Object.assign(element.style, styles);
+      };
 
-    if (!main) {
-      return;
-    }
+      const undo = () => {
+        saved.forEach(([element, cssText]) => {
+          element.style.cssText = cssText;
+        });
+      };
 
-    const grid = Array.from(main.querySelectorAll("*")).find(
-      (element) =>
-        element.children.length === 2 &&
-        window.getComputedStyle(element).display === "grid"
-    ) as HTMLElement | undefined;
+      // The cards stay put as the form scrolls past them, docked or not:
+      // Publish, Save and the review decision are wanted at any depth in
+      // a long page, and hunting back to the top for them is no way to
+      // work. `alignSelf` is what makes it happen — a grid item stretches
+      // to the row's full height by default, and a sticky box as tall as
+      // what it would scroll against never moves. `background` matters
+      // too: without it the form shows through from behind.
+      restyle(panels, {
+        alignSelf: "start",
+        background: pageBackground(main),
+        paddingBottom: "0.8rem",
+        paddingTop: "0.8rem",
+        position: "sticky",
+        top: "0",
+        zIndex: "2",
+      });
 
-    if (!grid) {
-      return;
-    }
+      if (!isDocked) {
+        return undo;
+      }
 
-    const [form, panels] = Array.from(grid.children) as HTMLElement[];
-    const saved: Array<[HTMLElement, string]> = [];
+      // Collapse the 12-column grid to a single column rather than trying
+      // to override each child's span: the children carry `col: 9` and
+      // `col: 3`, and leaving twelve tracks in place is what left the form
+      // short of the dock with dead space beside it.
+      restyle(grid, { gridTemplateColumns: "1fr", width: "100%" });
 
-    const restyle = (element: HTMLElement, styles: Partial<CSSStyleDeclaration>) => {
-      saved.push([element, element.style.cssText]);
-      Object.assign(element.style, styles);
+      // Lift any width cap between the grid and the main content. The edit
+      // view constrains its content for readability at full width, which
+      // keeps the form short of the dock no matter what the grid does.
+      for (
+        let ancestor = grid.parentElement;
+        ancestor && ancestor !== main && ancestor instanceof HTMLElement;
+        ancestor = ancestor.parentElement
+      ) {
+        restyle(ancestor, { maxWidth: "none", width: "auto" });
+      }
+
+      // ...and inside the grid too. The form panel caps its own width for
+      // readable line lengths, which is right at full width but leaves a
+      // gap beside the dock. Only the cap is removed — no widths are
+      // forced — so the field layout inside is left to do its own thing.
+      grid.querySelectorAll("*").forEach((element) => {
+        if (
+          element instanceof HTMLElement &&
+          window.getComputedStyle(element).maxWidth !== "none"
+        ) {
+          restyle(element, { maxWidth: "none" });
+        }
+      });
+      // The cards stay put as the form scrolls past them: Publish, Save
+      // and the review decision are wanted at any depth in a long page,
+      // and hunting back to the top for them is the whole reason this row
+      // exists. `background` matters — without it the form shows through.
+      restyle(panels, { gridColumn: "1 / -1", order: "1", width: "100%" });
+      restyle(form, { gridColumn: "1 / -1", order: "2", width: "100%" });
+
+      // The cards sit in a column inside the grid item, so turning the
+      // item itself into a row is not enough — lay out whichever element
+      // actually holds them.
+      const cardHolder = (
+        panels.children.length === 1 ? panels.firstElementChild : panels
+      ) as HTMLElement | null;
+
+      if (cardHolder) {
+        restyle(cardHolder, {
+          alignItems: "stretch",
+          display: "flex",
+          flexDirection: "row",
+          flexWrap: "nowrap",
+          gap: "1.6rem",
+          width: "100%",
+        });
+
+        Array.from(cardHolder.children).forEach((card) => {
+          restyle(card as HTMLElement, { flex: "1 1 0", minWidth: "0" });
+        });
+      }
+
+      return undo;
     };
 
-    // Collapse the 12-column grid to a single column rather than trying
-    // to override each child's span: the children carry `col: 9` and
-    // `col: 3`, and leaving twelve tracks in place is what left the form
-    // short of the dock with dead space beside it.
-    restyle(grid, { gridTemplateColumns: "1fr", width: "100%" });
+    let dressed: { grid: HTMLElement; undo: () => void } | null = null;
+    let queued = 0;
 
-    // Lift any width cap between the grid and the main content. The edit
-    // view constrains its content for readability at full width, which
-    // keeps the form short of the dock no matter what the grid does.
-    for (
-      let ancestor = grid.parentElement;
-      ancestor && ancestor !== main && ancestor instanceof HTMLElement;
-      ancestor = ancestor.parentElement
-    ) {
-      restyle(ancestor, { maxWidth: "none", width: "auto" });
-    }
+    /**
+     * Strapi rebuilds this grid when the document's status changes, and
+     * the new nodes come back unstyled. Styling once at mount left the
+     * cards and the form squeezed into half the width after a trip to
+     * the Published tab, and nothing short of a reload put it right. So
+     * the work is redone whenever the grid it was applied to is
+     * replaced.
+     */
+    const apply = () => {
+      const found = findEditGrid();
 
-    // ...and inside the grid too. The form panel caps its own width for
-    // readable line lengths, which is right at full width but leaves a
-    // gap beside the dock. Only the cap is removed — no widths are
-    // forced — so the field layout inside is left to do its own thing.
-    grid.querySelectorAll("*").forEach((element) => {
-      if (
-        element instanceof HTMLElement &&
-        window.getComputedStyle(element).maxWidth !== "none"
-      ) {
-        restyle(element, { maxWidth: "none" });
+      if (!found) {
+        dressed?.undo();
+        dressed = null;
+        return;
       }
-    });
-    restyle(panels, { gridColumn: "1 / -1", order: "1", width: "100%" });
-    restyle(form, { gridColumn: "1 / -1", order: "2", width: "100%" });
 
-    // The cards sit in a column inside the grid item, so turning the
-    // item itself into a row is not enough — lay out whichever element
-    // actually holds them.
-    const cardHolder = (
-      panels.children.length === 1 ? panels.firstElementChild : panels
-    ) as HTMLElement | null;
+      if (dressed?.grid === found.grid && found.grid.isConnected) {
+        return;
+      }
 
-    if (cardHolder) {
-      restyle(cardHolder, {
-        alignItems: "stretch",
-        display: "flex",
-        flexDirection: "row",
-        flexWrap: "nowrap",
-        gap: "1.6rem",
-        width: "100%",
+      dressed?.undo();
+      dressed = { grid: found.grid, undo: dress(found.main, found.grid) };
+    };
+
+    const schedule = () => {
+      if (queued) {
+        return;
+      }
+
+      queued = window.requestAnimationFrame(() => {
+        queued = 0;
+        apply();
       });
+    };
 
-      Array.from(cardHolder.children).forEach((card) => {
-        restyle(card as HTMLElement, { flex: "1 1 0", minWidth: "0" });
-      });
-    }
+    apply();
+
+    // childList only, deliberately: this hook works by setting inline
+    // styles, and watching attributes would have it retrigger itself.
+    const observer = new MutationObserver(schedule);
+    observer.observe(document.body, { childList: true, subtree: true });
 
     return () => {
-      saved.forEach(([element, cssText]) => {
-        element.style.cssText = cssText;
-      });
+      observer.disconnect();
+      window.cancelAnimationFrame(queued);
+      dressed?.undo();
     };
   }, [isDocked]);
 };
@@ -907,9 +1008,11 @@ const LivePreview = () => {
   }, []);
   const canDock = Boolean(url) && model === "api::page.page";
 
-  useDockStyles(isDocked && canDock);
-  useReservedSpace(isDocked && canDock);
-  useStackedPanels(isDocked && canDock);
+  const isShowingDock = isDocked && canDock;
+
+  useDockStyles(isShowingDock);
+  useReservedSpace(isShowingDock);
+  useStackedPanels(isShowingDock);
 
   const toggleDock = () => {
     setIsDocked((docked) => {
@@ -942,13 +1045,13 @@ const LivePreview = () => {
       type="button"
       onClick={toggleDock}
       style={{
-        ...buttonStyle(isDocked),
+        ...buttonStyle(isShowingDock),
         ...(previewCardSlot
           ? { marginTop: "0.8rem", padding: "0.5rem", width: "100%" }
           : {}),
       }}
     >
-      {isDocked ? "Hide preview" : "Show preview"}
+      {isShowingDock ? "Hide preview" : "Show preview"}
     </button>
   );
 
@@ -959,7 +1062,7 @@ const LivePreview = () => {
         ? ReactDOM.createPortal(toggle, previewCardSlot)
         : toggle}
 
-      {isDocked
+      {isShowingDock
         ? ReactDOM.createPortal(
             <aside
               aria-label="Live preview"

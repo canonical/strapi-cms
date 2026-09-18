@@ -1,0 +1,78 @@
+{
+  "collectionName": "components_vanilla_vf_newsletter_signups",
+  "info": {
+    "displayName": "Newsletter Signup",
+    "description": "Generated from vf_newsletter-signup.jinja — Vanilla's vf_newsletter_signup",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "form_id": {
+      "type": "string",
+      "required": true
+    },
+    "return_url": {
+      "type": "string",
+      "required": true
+    },
+    "title_text": {
+      "type": "string",
+      "required": true
+    },
+    "form_action": {
+      "type": "string",
+      "default": "https://ubuntu.com/marketo/submit"
+    },
+    "input_label": {
+      "type": "string",
+      "default": "Work email"
+    },
+    "checkbox_id": {
+      "type": "string",
+      "default": "canonicalUpdatesOptIn"
+    },
+    "checkbox_label": {
+      "type": "string",
+      "default": "I agree to receive information about Canonical's products and services."
+    },
+    "layout": {
+      "type": "string",
+      "default": "25-75",
+      "description": "layout: one of 50-50, 25-75, 2-col, 4-col"
+    },
+    "top_rule_variant": {
+      "type": "enumeration",
+      "default": "default",
+      "enum": [
+        "muted",
+        "highlighted",
+        "default",
+        "none"
+      ]
+    },
+    "hide_newsletter_block_rule": {
+      "type": "boolean",
+      "default": false
+    },
+    "submit_btn_class": {
+      "type": "string",
+      "default": "js-submit-button"
+    },
+    "slot_description": {
+      "type": "richtext",
+      "description": "Fills the macro's \"description\" slot"
+    },
+    "slot_addendum": {
+      "type": "richtext",
+      "description": "Fills the macro's \"addendum\" slot"
+    },
+    "slot_hidden_fields": {
+      "type": "richtext",
+      "description": "Fills the macro's \"hidden_fields\" slot"
+    },
+    "slot_honeypot_fields": {
+      "type": "richtext",
+      "description": "Fills the macro's \"honeypot_fields\" slot"
+    }
+  }
+}

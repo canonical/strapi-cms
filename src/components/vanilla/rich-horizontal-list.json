@@ -1,0 +1,39 @@
+{
+  "collectionName": "components_vanilla_vf_rich_horizontal_lists",
+  "info": {
+    "displayName": "Rich Horizontal List",
+    "description": "Generated from vf_rich-horizontal-list.jinja — Vanilla's vf_rich_horizontal_list",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "title_text": {
+      "type": "string",
+      "required": true
+    },
+    "layout": {
+      "type": "string",
+      "default": "full-width",
+      "description": "layout: one of full-width, 50-50"
+    },
+    "list_item_style": {
+      "type": "string"
+    },
+    "slot_image": {
+      "type": "richtext",
+      "description": "Fills the macro's \"image\" slot"
+    },
+    "slot_description": {
+      "type": "richtext",
+      "description": "Fills the macro's \"description\" slot"
+    },
+    "slot_logo_section_items": {
+      "type": "richtext",
+      "description": "Fills the macro's \"logo_section_items\" slot"
+    },
+    "slot_cta": {
+      "type": "richtext",
+      "description": "Fills the macro's \"cta\" slot"
+    }
+  }
+}

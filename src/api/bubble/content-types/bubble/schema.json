@@ -1,0 +1,41 @@
+{
+  "kind": "collectionType",
+  "collectionName": "bubbles",
+  "info": {
+    "singularName": "bubble",
+    "pluralName": "bubbles",
+    "displayName": "Bubble",
+    "description": "A part of the site and the Launchpad teams that look after it"
+  },
+  "options": {
+    "draftAndPublish": false,
+    "comment": "Defines a section of the site; access is granted per person in Settings \u2192 Users, by ticking its roles"
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true,
+      "description": "How the bubble is spoken about, e.g. \"Ubuntu Pro\""
+    },
+    "slug": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "regex": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Names the admin role for this bubble, e.g. \"pro\""
+    },
+    "prefix": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "description": "Where its pages live, e.g. \"/pro\""
+    },
+    "pages": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::page.page",
+      "mappedBy": "bubble"
+    }
+  }
+}

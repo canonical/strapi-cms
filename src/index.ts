@@ -1,6 +1,19 @@
 import type { Core } from "@strapi/strapi";
 
+import {
+  registerBubbleCondition,
+  syncBubbleRoles,
+} from "./bubbles";
+import { registerScheduledPublishing } from "./publishing";
+import { CEPH_PAGE } from "./seed/ceph-page";
 import { EXAMPLE_PAGE } from "./seed/example-page";
+import { hideInternalFields } from "./layout";
+import {
+  registerReviewAction,
+  registerReviewRoutes,
+  settleExistingPages,
+} from "./review";
+import { registerSignupRoutes } from "./signup";
 import { PRO_PAGE } from "./seed/pro-page";
 import {
   currentVersionIndex,
@@ -56,7 +69,7 @@ const grantPublicReadAccess = async (strapi: Core.Strapi) => {
  * adding a page here brings it into an existing install too. Editors'
  * changes are never overwritten: a route that already exists is skipped.
  */
-const SEED_PAGES = [EXAMPLE_PAGE, PRO_PAGE];
+const SEED_PAGES = [EXAMPLE_PAGE, PRO_PAGE, CEPH_PAGE];
 
 const seedExamplePages = async (strapi: Core.Strapi) => {
   if ((process.env.SEED_EXAMPLE_PAGE ?? "false").toLowerCase() !== "true") {
@@ -160,15 +173,60 @@ const registerVersionRoutes = (strapi: Core.Strapi) => {
 };
 
 export default {
-  register({ strapi }: { strapi: Core.Strapi }) {
+  async register({ strapi }: { strapi: Core.Strapi }) {
     // Snapshot every page write, so edits can be reviewed and rolled back.
     registerVersionMiddleware(strapi);
+
+    // Conditions have to exist before any role can reference one, and
+    // roles are read while the admin boots — so this cannot wait for
+    // bootstrap.
+    await registerBubbleCondition(strapi);
+
+    // The review permission has to exist before any role can hold it,
+    // and roles are read while the admin boots.
+    await registerReviewAction(strapi);
   },
 
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
     await grantPublicReadAccess(strapi);
+
+    try {
+      // One admin role per bubble, so a fresh checkout and any bubble
+      // added while the server was down are both usable immediately.
+      await syncBubbleRoles(strapi);
+    } catch (error) {
+      strapi.log.error(
+        `Could not sync the bubble roles: ${(error as Error).message}`
+      );
+    }
+
     registerVersionRoutes(strapi);
     registerSsoRoutes(strapi);
+    registerSignupRoutes(strapi);
+    registerReviewRoutes(strapi);
+
+    try {
+      // One-off: pages that predate the gate would otherwise be stuck
+      // unpublishable, because null is not 'approved'.
+      await settleExistingPages(strapi);
+    } catch (error) {
+      strapi.log.error(
+        `Could not settle the review status of existing pages: ` +
+          (error as Error).message
+      );
+    }
+
+    try {
+      // The schema says these fields are bookkeeping; the stored edit
+      // layout does not agree until it is told.
+      await hideInternalFields(strapi);
+    } catch (error) {
+      strapi.log.error(
+        `Could not tidy the page edit form: ${(error as Error).message}`
+      );
+    }
+
+    registerScheduledPublishing(strapi);
 
     try {
       await seedExamplePages(strapi);

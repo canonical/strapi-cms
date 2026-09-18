@@ -1,0 +1,28 @@
+{
+  "collectionName": "components_vanilla_vf_resourcess",
+  "info": {
+    "displayName": "Resources",
+    "description": "Generated from vf_resources.jinja — Vanilla's vf_resources",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "json",
+      "description": "title: shape undocumented; model it by hand"
+    },
+    "blocks": {
+      "type": "json",
+      "description": "blocks: shape undocumented; model it by hand"
+    },
+    "padding": {
+      "type": "enumeration",
+      "default": "default",
+      "enum": [
+        "deep",
+        "shallow",
+        "default"
+      ]
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_vanilla_vf_data_spotlights",
+  "info": {
+    "displayName": "Data Spotlight",
+    "description": "Generated from vf_data-spotlight.jinja — Vanilla's vf_data_spotlight",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "json",
+      "description": "A dictionary with the title configuration. — title: shape undocumented; model it by hand"
+    },
+    "blocks": {
+      "type": "json",
+      "description": "List of stat blocks to be displayed in the section. Each block is an object with the following properties: — blocks: shape undocumented; model it by hand"
+    }
+  }
+}

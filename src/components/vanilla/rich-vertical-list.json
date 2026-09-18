@@ -1,0 +1,44 @@
+{
+  "collectionName": "components_vanilla_vf_rich_vertical_lists",
+  "info": {
+    "displayName": "Rich Vertical List",
+    "description": "Generated from vf_rich-vertical-list.jinja — Vanilla's vf_rich_vertical_list",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "json",
+      "description": "title: shape undocumented; model it by hand"
+    },
+    "items": {
+      "type": "json",
+      "description": "items: shape undocumented; model it by hand"
+    },
+    "media": {
+      "type": "json",
+      "description": "media: shape undocumented; model it by hand"
+    },
+    "is_flipped": {
+      "type": "boolean",
+      "default": false
+    },
+    "padding": {
+      "type": "enumeration",
+      "default": "default",
+      "enum": [
+        "deep",
+        "shallow",
+        "default"
+      ]
+    },
+    "top_rule_variant": {
+      "type": "enumeration",
+      "default": "default",
+      "enum": [
+        "default",
+        "muted"
+      ]
+    }
+  }
+}
