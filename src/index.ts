@@ -1,6 +1,7 @@
 import type { Core } from "@strapi/strapi";
 
 import {
+  reconcileAllBubbleSlugs,
   registerBubbleCondition,
   syncBubbleRoles,
 } from "./bubbles";
@@ -194,6 +195,7 @@ export default {
       // One admin role per bubble, so a fresh checkout and any bubble
       // added while the server was down are both usable immediately.
       await syncBubbleRoles(strapi);
+      await reconcileAllBubbleSlugs(strapi);
     } catch (error) {
       strapi.log.error(
         `Could not sync the bubble roles: ${(error as Error).message}`

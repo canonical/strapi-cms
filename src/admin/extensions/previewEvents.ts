@@ -30,7 +30,7 @@ export const requestPreviewRefresh = (phase: PreviewPhase) => {
  * real wait: it is there so a burst of typing settles into one request
  * rather than one per keystroke.
  */
-export const PREVIEW_TYPING_DELAY = 3500;
+export const PREVIEW_TYPING_DELAY = 2000;
 
 /**
  * How long "settle" waits for the new content to reach the form before

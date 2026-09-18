@@ -1,7 +1,15 @@
 import { errors } from "@strapi/utils";
 
-import { bubblePrefixes, slugForRelation } from "../../../../bubbles";
-import { assertApproved, deleteCommentsFor } from "../../../../review";
+import {
+  bubblePrefixes,
+  reconcileBubbleSlug,
+  slugForRelation,
+} from "../../../../bubbles";
+import {
+  assertApproved,
+  clearReviewOnPublish,
+  deleteCommentsFor,
+} from "../../../../review";
 import { deleteVersionsFor } from "../../../../versions";
 import { normaliseRoute, validateRoute } from "../../../../utils/route";
 
@@ -237,9 +245,17 @@ export default {
   },
   async afterCreate(event: any) {
     await purgeWebsiteCache(event.result?.route);
+    await reconcileBubbleSlug(strapi, event.result?.id);
+
+    // A row created with publishedAt set is a publish: the document
+    // service does not update the draft, it writes a second row.
+    if (event.result?.publishedAt) {
+      await clearReviewOnPublish(strapi, event.result?.documentId);
+    }
   },
   async afterUpdate(event: any) {
     await purgeWebsiteCache(event.result?.route);
+    await reconcileBubbleSlug(strapi, event.result?.id);
   },
   async afterDelete(event: any) {
     await purgeWebsiteCache(event.result?.route);

@@ -62,6 +62,10 @@ const NOT_CONTENT = [
   "reviewed_at",
   "reviewed_signature",
   "publish_at",
+  // A denormalised copy of `bubble`, which is counted already. Leaving
+  // it in counted the same fact twice, so putting the copy back in step
+  // with its relation read as an edit and lost the page its approval.
+  "bubble_slug",
 ];
 
 const signatureOf = (strapi: Core.Strapi, documentId: string) =>
@@ -528,6 +532,37 @@ export const deleteCommentsFor = async (
 
   if (gone?.count) {
     strapi.log.info(`Removed ${gone.count} review comments with ${documentId}`);
+  }
+};
+
+/**
+ * Clear a page's review when it goes live.
+ *
+ * The comments and the diff both describe one round of review: what
+ * somebody asked to be changed before this went out, and how the draft
+ * differed from what was live. Publishing settles both questions. Left
+ * on screen afterwards they read as outstanding work when there is
+ * none, and the next round starts under the last one's remarks.
+ *
+ * The diff empties itself — draft and published now say the same thing
+ * — so only the comments need removing.
+ */
+export const clearReviewOnPublish = async (
+  strapi: Core.Strapi,
+  documentId: string | undefined
+) => {
+  if (!documentId) {
+    return;
+  }
+
+  const gone = await strapi.db.query(COMMENT_UID).deleteMany({
+    where: { page_document_id: documentId },
+  });
+
+  if (gone?.count) {
+    strapi.log.info(
+      `Cleared ${gone.count} review comments when ${documentId} was published`
+    );
   }
 };
 
