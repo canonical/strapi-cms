@@ -471,6 +471,9 @@ export interface ApiBubbleBubble extends Struct.CollectionTypeSchema {
       Schema.Attribute.Required &
       Schema.Attribute.Unique;
     publishedAt: Schema.Attribute.DateTime;
+    site: Schema.Attribute.Enumeration<['ubuntu.com', 'canonical.com']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'ubuntu.com'>;
     slug: Schema.Attribute.String &
       Schema.Attribute.Required &
       Schema.Attribute.Unique;
@@ -566,7 +569,12 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
-    bubble: Schema.Attribute.Relation<'manyToOne', 'api::bubble.bubble'>;
+    bubble: Schema.Attribute.Relation<'manyToOne', 'api::bubble.bubble'> &
+      Schema.Attribute.SetPluginOptions<{
+        'content-manager': {
+          visible: false;
+        };
+      }>;
     bubble_slug: Schema.Attribute.String &
       Schema.Attribute.SetPluginOptions<{
         'content-manager': {

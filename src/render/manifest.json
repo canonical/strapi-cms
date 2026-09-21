@@ -1,0 +1,299 @@
+{
+  "version": "4.58.1",
+  "macros": {
+    "vf_basic_section": {
+      "name": "vf_basic_section",
+      "template": "_macros/vf_basic-section.jinja",
+      "params": [
+        "title",
+        "label_text",
+        "subtitle",
+        "items",
+        "padding",
+        "is_split_on_medium",
+        "top_rule_variant",
+        "override_last_item_padding"
+      ],
+      "slots": []
+    },
+    "vf_blog": {
+      "name": "vf_blog",
+      "template": "_macros/vf_blog.jinja",
+      "params": [
+        "title",
+        "articles",
+        "template_config",
+        "padding",
+        "top_rule_variant",
+        "fallback_image_url"
+      ],
+      "slots": []
+    },
+    "vf_card": {
+      "name": "vf_card",
+      "template": "_macros/vf_card.jinja",
+      "params": [
+        "columns",
+        "link",
+        "heading",
+        "image",
+        "author",
+        "date",
+        "footer",
+        "description",
+        "stacked_image"
+      ],
+      "slots": []
+    },
+    "vf_cta_section": {
+      "name": "vf_cta_section",
+      "template": "_macros/vf_cta-section.jinja",
+      "params": [
+        "title_text",
+        "variant",
+        "layout",
+        "blocks"
+      ],
+      "slots": [
+        "description",
+        "cta"
+      ]
+    },
+    "vf_data_spotlight": {
+      "name": "vf_data_spotlight",
+      "template": "_macros/vf_data-spotlight.jinja",
+      "params": [
+        "title",
+        "blocks"
+      ],
+      "slots": []
+    },
+    "vf_divided_section": {
+      "name": "vf_divided_section",
+      "template": "_macros/vf_divided-section.jinja",
+      "params": [
+        "title",
+        "blocks",
+        "padding",
+        "is_split_on_medium",
+        "top_rule_variant"
+      ],
+      "slots": []
+    },
+    "vf_equal_heights": {
+      "name": "vf_equal_heights",
+      "template": "_macros/vf_equal-heights.jinja",
+      "params": [
+        "title_text",
+        "subtitle_text",
+        "subtitle_heading_level",
+        "highlight_images",
+        "image_aspect_ratio_small",
+        "image_aspect_ratio_medium",
+        "image_aspect_ratio_large",
+        "items"
+      ],
+      "slots": [
+        "description",
+        "cta"
+      ]
+    },
+    "vf_hero": {
+      "name": "vf_hero",
+      "template": "_macros/vf_hero.jinja",
+      "params": [
+        "title_text",
+        "subtitle_text",
+        "chip_text",
+        "chip_aria_label",
+        "layout",
+        "is_split_on_medium",
+        "display_blank_signpost_image_space",
+        "blocks"
+      ],
+      "slots": [
+        "description",
+        "cta",
+        "image",
+        "signpost_image"
+      ]
+    },
+    "vf_in_page_navigation": {
+      "name": "vf_in_page_navigation",
+      "template": "_macros/vf_in-page-navigation.jinja",
+      "params": [
+        "title",
+        "navigation_items",
+        "scope",
+        "primary_heading",
+        "secondary_heading",
+        "excludes"
+      ],
+      "slots": []
+    },
+    "vf_linked_logo_section": {
+      "name": "vf_linked_logo_section",
+      "template": "_macros/vf_linked-logo-section.jinja",
+      "params": [
+        "title_text",
+        "links",
+        "layout",
+        "top_rule_variant",
+        "padding"
+      ],
+      "slots": []
+    },
+    "vf_logo_section": {
+      "name": "vf_logo_section",
+      "template": "_macros/vf_logo-section.jinja",
+      "params": [
+        "title",
+        "padding",
+        "blocks",
+        "top_rule_variant",
+        "mode"
+      ],
+      "slots": [
+        "description"
+      ]
+    },
+    "vf_newsletter_signup": {
+      "name": "vf_newsletter_signup",
+      "template": "_macros/vf_newsletter-signup.jinja",
+      "params": [
+        "form_id",
+        "return_url",
+        "title_text",
+        "form_action",
+        "input_label",
+        "checkbox_id",
+        "checkbox_label",
+        "layout",
+        "top_rule_variant",
+        "hide_newsletter_block_rule",
+        "submit_btn_class"
+      ],
+      "slots": [
+        "description",
+        "addendum",
+        "hidden_fields",
+        "honeypot_fields"
+      ]
+    },
+    "vf_pricing_block": {
+      "name": "vf_pricing_block",
+      "template": "_macros/vf_pricing-block.jinja",
+      "params": [
+        "top_rule_variant",
+        "title_text",
+        "tiers"
+      ],
+      "slots": [
+        "section_description"
+      ]
+    },
+    "vf_quote_wrapper": {
+      "name": "vf_quote_wrapper",
+      "template": "_macros/vf_quote-wrapper.jinja",
+      "params": [
+        "title_text",
+        "quote_size",
+        "quote_text",
+        "citation_source_name_text",
+        "citation_source_title_text",
+        "citation_source_organisation_text",
+        "is_shallow"
+      ],
+      "slots": [
+        "heading_link",
+        "signpost_image",
+        "image",
+        "cta"
+      ]
+    },
+    "vf_resources": {
+      "name": "vf_resources",
+      "template": "_macros/vf_resources.jinja",
+      "params": [
+        "title",
+        "blocks",
+        "padding"
+      ],
+      "slots": []
+    },
+    "vf_rich_horizontal_list": {
+      "name": "vf_rich_horizontal_list",
+      "template": "_macros/vf_rich-horizontal-list.jinja",
+      "params": [
+        "title_text",
+        "layout",
+        "list_item_style"
+      ],
+      "slots": [
+        "image",
+        "description",
+        "logo_section_items",
+        "cta"
+      ]
+    },
+    "vf_rich_vertical_list": {
+      "name": "vf_rich_vertical_list",
+      "template": "_macros/vf_rich-vertical-list.jinja",
+      "params": [
+        "title",
+        "items",
+        "media",
+        "is_flipped",
+        "padding",
+        "top_rule_variant"
+      ],
+      "slots": []
+    },
+    "vf_tab_section": {
+      "name": "vf_tab_section",
+      "template": "_macros/vf_tab-section.jinja",
+      "params": [
+        "title",
+        "description",
+        "cta",
+        "layout",
+        "padding",
+        "top_rule_variant",
+        "tabs"
+      ],
+      "slots": []
+    },
+    "vf_text_spotlight": {
+      "name": "vf_text_spotlight",
+      "template": "_macros/vf_text-spotlight.jinja",
+      "params": [
+        "title_text",
+        "item_heading_level",
+        "list_items"
+      ],
+      "slots": []
+    },
+    "vf_tiered_list": {
+      "name": "vf_tiered_list",
+      "template": "_macros/vf_tiered-list.jinja",
+      "params": [
+        "padding",
+        "is_description_full_width_on_desktop",
+        "is_list_full_width_on_tablet",
+        "top_rule_variant",
+        "is_media_full_width",
+        "media_placement",
+        "img_attrs",
+        "video_attrs",
+        "media_aspect_ratio",
+        "hide_media_on_small_medium_breakpoints",
+        "is_media_highlighted"
+      ],
+      "slots": [
+        "title",
+        "description",
+        "cta"
+      ]
+    }
+  }
+}

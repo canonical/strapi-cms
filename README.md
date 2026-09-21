@@ -224,16 +224,41 @@ passed for them, so approving through it would mark the page "Modified"
 for being approved and would make each approver look like its last
 editor — which is exactly what the rule reads.
 
+### The route decides the bubble
+
+A page belongs to the bubble whose prefix its route sits under, and to
+no bubble otherwise. It is not a field anybody sets: it is written from
+the route on every save, and swept at boot for pages that predate the
+rule. The longest matching prefix wins, so a bubble at `/pro/enterprise`
+takes precedence over one at `/pro`.
+
+It used to be a relation you picked, and that left two ways to go
+wrong. Forgetting it sent the page to no bubble, so it vanished from
+the list of the person who had just made it, with nothing to say why.
+And because access keys on the bubble while the site keys on the route,
+the two were free to disagree: a `/pro` editor could change a page's
+route to `/ceph/anything` and keep it, since the route check only asks
+whether *some* bubble claims that prefix. A `/pro` reviewer would then
+approve it and a `/pro` publisher would put it live under Ceph's
+prefix, which Ceph never saw. Tying the two together closes both.
+
+Moving a page across a prefix now hands it over: the editor who moves
+it loses access to it. You can give a page away, not smuggle one in.
+
+The consequence worth knowing is that a page outside every bubble
+prefix belongs to no bubble, so only a Super Admin can edit it. A route
+beside a prefix rather than under it — `/ceph-v2` next to `/ceph` — is
+outside it.
+
 ### The bubble slug is a copy, and copies drift
 
 `bubble_slug` duplicates the `bubble` relation because the permission
-condition has to read a plain column. It drifted in practice: a page
-whose relation said Ceph carried no slug at all, which made it
-invisible to everyone whose access comes from that bubble, with nothing
-about the page to say so. Setting it from the write only works when the
-write mentions the relation, so it is now reconciled from what is
-actually stored after every save, and swept at boot for anything that
-drifted before.
+condition has to read a plain column: Strapi evaluates the condition in
+memory against the fetched entity, where relations are not populated,
+so `bubble.slug` is always undefined there. Both are written together
+from the route so they cannot disagree, and swept at boot for anything
+that drifted before — a page whose copy is out of step is invisible to
+the bubble that owns it, with nothing about the page to say so.
 
 ### Who can review
 

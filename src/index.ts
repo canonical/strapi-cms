@@ -6,16 +6,18 @@ import {
   syncBubbleRoles,
 } from "./bubbles";
 import { registerScheduledPublishing } from "./publishing";
-import { CEPH_PAGE } from "./seed/ceph-page";
-import { EXAMPLE_PAGE } from "./seed/example-page";
 import { hideInternalFields } from "./layout";
 import {
   registerReviewAction,
   registerReviewRoutes,
   settleExistingPages,
 } from "./review";
+import { SEED_BUBBLES } from "./seed/bubbles";
+import { CONFIDENTIAL_COMPUTING_PAGES } from "./seed/confidential-computing";
+import { EMBEDDED_PAGES } from "./seed/embedded";
+import { REAL_TIME_PAGES } from "./seed/real-time";
+import { settleBubbleSites } from "./sites";
 import { registerSignupRoutes } from "./signup";
-import { PRO_PAGE } from "./seed/pro-page";
 import {
   currentVersionIndex,
   registerVersionMiddleware,
@@ -70,11 +72,28 @@ const grantPublicReadAccess = async (strapi: Core.Strapi) => {
  * adding a page here brings it into an existing install too. Editors'
  * changes are never overwritten: a route that already exists is skipped.
  */
-const SEED_PAGES = [EXAMPLE_PAGE, PRO_PAGE, CEPH_PAGE];
+const SEED_PAGES = [
+  ...REAL_TIME_PAGES,
+  ...CONFIDENTIAL_COMPUTING_PAGES,
+  ...EMBEDDED_PAGES,
+];
 
 const seedExamplePages = async (strapi: Core.Strapi) => {
   if ((process.env.SEED_EXAMPLE_PAGE ?? "false").toLowerCase() !== "true") {
     return;
+  }
+
+  // The bubbles come first: a page's bubble is decided by its route,
+  // and a route only belongs to a bubble once that bubble exists.
+  for (const bubble of SEED_BUBBLES) {
+    const seen = await strapi.db
+      .query("api::bubble.bubble")
+      .findOne({ where: { slug: bubble.slug } });
+
+    if (!seen) {
+      await strapi.documents("api::bubble.bubble").create({ data: bubble });
+      strapi.log.info(`Seeded the bubble at ${bubble.prefix}`);
+    }
   }
 
   for (const seed of SEED_PAGES) {
@@ -89,9 +108,10 @@ const seedExamplePages = async (strapi: Core.Strapi) => {
       continue;
     }
 
+    // A draft, not published: publishing needs a reviewer's approval,
+    // and seeding its way around that would make the gate a decoration.
     const page = await strapi.documents("api::page.page").create({
       data: seed as any,
-      status: "published",
     });
 
     strapi.log.info(`Seeded the page at ${(page as any).route}`);
@@ -194,6 +214,7 @@ export default {
     try {
       // One admin role per bubble, so a fresh checkout and any bubble
       // added while the server was down are both usable immediately.
+      await settleBubbleSites(strapi);
       await syncBubbleRoles(strapi);
       await reconcileAllBubbleSlugs(strapi);
     } catch (error) {

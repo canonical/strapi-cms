@@ -69,6 +69,8 @@ const CAPABILITIES = [
 type Bubble = {
   id: number;
   name: string;
+  /** Which site the bubble's pages belong to; see src/sites. */
+  site: string;
   slug: string;
   prefix: string;
 };
@@ -135,20 +137,18 @@ export const slugForRelation = async (
 };
 
 /**
- * Put a page's denormalised bubble slug back in step with its relation.
+ * Put a page's bubble back in step with its route.
  *
- * The slug is a copy, kept because the permission condition has to read
- * a plain column. A copy can drift, and this one did: a page whose
- * relation said Ceph carried no slug at all, which made it invisible to
- * everyone whose access comes from that bubble, and made the review
- * screen report a change that was not an edit.
+ * The route decides the bubble, but only writes that carry a route go
+ * through the lifecycle that applies it — and pages assigned by hand
+ * before that rule existed can disagree with it. This reads what is
+ * stored and settles both the relation and its denormalised slug.
  *
- * Setting it from the write only works when the write mentions the
- * relation. This reads what is actually stored, so it is right whatever
- * the write looked like. Written with knex, below the ORM, so it does
- * not set the lifecycle that called it going again.
+ * Written with knex, below the ORM, so repairing a page does not mark
+ * it edited: the panel reads a draft newer than its published row as
+ * "Modified", and a boot-time repair is not an edit.
  */
-export const reconcileBubbleSlug = async (
+export const reconcileBubbleForRoute = async (
   strapi: Core.Strapi,
   id: number | undefined
 ): Promise<boolean> => {
@@ -158,17 +158,26 @@ export const reconcileBubbleSlug = async (
 
   const row = (await strapi.db.query(PAGE_UID).findOne({
     where: { id },
-    select: ["id", "bubble_slug"],
+    select: ["id", "route", "bubble_slug"],
     populate: ["bubble"],
-  })) as { bubble_slug?: string | null; bubble?: { slug?: string } } | null;
+  })) as {
+    route?: string;
+    bubble_slug?: string | null;
+    bubble?: { id?: number; slug?: string };
+  } | null;
 
-  if (!row) {
+  if (!row?.route) {
     return false;
   }
 
-  const slug = row.bubble?.slug ?? null;
+  const owner = await bubbleForRoute(strapi, row.route);
+  const wantedId = owner?.id ?? null;
+  const wantedSlug = owner?.slug ?? null;
 
-  if ((row.bubble_slug ?? null) === slug) {
+  if (
+    (row.bubble?.id ?? null) === wantedId &&
+    (row.bubble_slug ?? null) === wantedSlug
+  ) {
     return false;
   }
 
@@ -180,18 +189,31 @@ export const reconcileBubbleSlug = async (
   const column = meta.attributes.bubble_slug?.columnName ?? "bubble_slug";
 
   await strapi.db.connection(meta.tableName).where({ id }).update({
-    [column]: slug,
+    [column]: wantedSlug,
   });
+
+  // The relation lives in its own table, so it is set there directly
+  // for the same reason.
+  const link = `${meta.tableName}_bubble_lnk`;
+
+  await strapi.db.connection(link).where({ page_id: id }).del();
+
+  if (wantedId) {
+    await strapi.db.connection(link).insert({
+      page_id: id,
+      bubble_id: wantedId,
+    });
+  }
 
   return true;
 };
 
 /**
- * Repair any slug that has already drifted.
+ * Settle every page's bubble against its route.
  *
- * A page whose copy is out of step is invisible to the bubble that owns
- * it, so this is not cosmetic, and nothing about the page itself says
- * anything is wrong. Cheap enough to do at every boot.
+ * A page whose bubble disagrees with its route is either invisible to
+ * the team that owns its prefix, or editable by a team that does not,
+ * and nothing about the page says so. Cheap enough to do at every boot.
  */
 export const reconcileAllBubbleSlugs = async (strapi: Core.Strapi) => {
   const rows = (await strapi.db.query(PAGE_UID).findMany({
@@ -201,13 +223,13 @@ export const reconcileAllBubbleSlugs = async (strapi: Core.Strapi) => {
   let repaired = 0;
 
   for (const row of rows) {
-    if (await reconcileBubbleSlug(strapi, row.id)) {
+    if (await reconcileBubbleForRoute(strapi, row.id)) {
       repaired += 1;
     }
   }
 
   if (repaired) {
-    strapi.log.info(`Put ${repaired} page bubble slugs back in step`);
+    strapi.log.info(`Put ${repaired} pages' bubbles back in step with their routes`);
   }
 };
 
@@ -352,6 +374,20 @@ export const syncBubbleRoles = async (strapi: Core.Strapi) => {
     }
   }
 
+  // Nothing to prune against. An empty bubble list is far likelier to
+  // be a fault — a failed read, a half-finished import — than somebody
+  // meaning to remove every bubble at once, and the cost of being wrong
+  // is every grant in the CMS. This has happened: the bubbles went, and
+  // the next boot took all ten roles and everyone's access with them.
+  if (bubbles.length === 0) {
+    strapi.log.warn(
+      "No bubbles are configured, so the bubble roles were left alone. " +
+        "Delete them by hand if that is really what you want."
+    );
+
+    return bubbles;
+  }
+
   const stale = (
     await strapi.db.query("admin::role").findMany({})
   ).filter(
@@ -359,6 +395,23 @@ export const syncBubbleRoles = async (strapi: Core.Strapi) => {
   );
 
   for (const role of stale) {
+    // Deleting a role takes it off everyone holding it, and no record
+    // is kept of who held what. Worth a person's attention rather than
+    // a boot-time sweep.
+    const holders = await strapi.db.query("admin::user").count({
+      where: { roles: { id: role.id } },
+    });
+
+    if (holders > 0) {
+      strapi.log.warn(
+        `The admin role ${role.code} has no bubble behind it but ${holders} ` +
+          `${holders === 1 ? "person holds" : "people hold"} it, so it was ` +
+          `kept. Remove it in Settings → Roles once they no longer need it.`
+      );
+
+      continue;
+    }
+
     await strapi.db.query("admin::role").delete({ where: { id: role.id } });
     strapi.log.info(`Removed the admin role ${role.code}`);
   }
@@ -367,34 +420,64 @@ export const syncBubbleRoles = async (strapi: Core.Strapi) => {
 };
 
 /**
- * Route prefixes that belong to a bubble, so the route rules can stop
- * treating them as reserved. Cached, because it is consulted on every
- * page write and bubbles change about never.
+ * The bubbles, cached. Consulted on every page write — to un-reserve
+ * the prefixes they claim, and to work out which one a route belongs
+ * to — and they change about never.
  */
-let prefixCache: { at: number; prefixes: string[] } | null = null;
+let bubbleCache: { at: number; bubbles: Bubble[] } | null = null;
 const PREFIX_TTL = 30_000;
 
-export const bubblePrefixes = async (strapi: Core.Strapi) => {
-  if (prefixCache && Date.now() - prefixCache.at < PREFIX_TTL) {
-    return prefixCache.prefixes;
+const cachedBubbles = async (strapi: Core.Strapi): Promise<Bubble[]> => {
+  if (bubbleCache && Date.now() - bubbleCache.at < PREFIX_TTL) {
+    return bubbleCache.bubbles;
   }
 
   try {
     const bubbles = await allBubbles(strapi);
-    const prefixes = bubbles
-      .map((bubble) => bubble.prefix)
-      .filter((prefix): prefix is string => typeof prefix === "string");
 
-    prefixCache = { at: Date.now(), prefixes };
+    bubbleCache = { at: Date.now(), bubbles };
 
-    return prefixes;
+    return bubbles;
   } catch {
     // Before the table exists, or if it cannot be read: nothing is
     // claimed by a bubble, so the reserved list applies as it always did.
-    return prefixCache?.prefixes ?? [];
+    return bubbleCache?.bubbles ?? [];
   }
 };
 
+export const bubblePrefixes = async (strapi: Core.Strapi) =>
+  (await cachedBubbles(strapi))
+    .map((bubble) => bubble.prefix)
+    .filter((prefix): prefix is string => typeof prefix === "string");
+
+/**
+ * The bubble a route belongs to, or null when it sits outside all of
+ * them.
+ *
+ * This is what decides a page's bubble. Keying access off a field
+ * somebody sets by hand, while the site keys off the route, left the
+ * two free to disagree — and a page could be edited by one bubble's
+ * team while serving under another's prefix, reviewed and published
+ * without the second team ever seeing it.
+ *
+ * The longest matching prefix wins, so a bubble at /pro/enterprise
+ * takes precedence over one at /pro for a page beneath it.
+ */
+export const bubbleForRoute = async (
+  strapi: Core.Strapi,
+  route: string
+): Promise<Bubble | null> => {
+  const owners = (await cachedBubbles(strapi))
+    .filter(
+      (bubble) =>
+        typeof bubble.prefix === "string" &&
+        (route === bubble.prefix || route.startsWith(`${bubble.prefix}/`))
+    )
+    .sort((a, b) => b.prefix.length - a.prefix.length);
+
+  return owners[0] ?? null;
+};
+
 export const forgetBubblePrefixes = () => {
-  prefixCache = null;
+  bubbleCache = null;
 };

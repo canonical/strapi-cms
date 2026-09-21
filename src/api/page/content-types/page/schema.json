@@ -29,7 +29,12 @@
       "relation": "manyToOne",
       "target": "api::bubble.bubble",
       "inversedBy": "pages",
-      "description": "Which part of the site this belongs to, and so who may edit it. Optional while existing pages are assigned."
+      "description": "Which part of the site this belongs to, and so who may edit it. Set from the route: a page under a bubble's prefix belongs to that bubble.",
+      "pluginOptions": {
+        "content-manager": {
+          "visible": false
+        }
+      }
     },
     "bubble_slug": {
       "type": "string",
