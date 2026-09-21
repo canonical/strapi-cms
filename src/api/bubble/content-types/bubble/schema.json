@@ -18,6 +18,16 @@
       "required": true,
       "description": "How the bubble is spoken about, e.g. \"Ubuntu Pro\""
     },
+    "site": {
+      "type": "enumeration",
+      "enum": [
+        "ubuntu.com",
+        "canonical.com"
+      ],
+      "default": "ubuntu.com",
+      "required": true,
+      "description": "Which site this bubble's pages belong to. A page's site follows from its route, through the bubble that owns that route."
+    },
     "slug": {
       "type": "string",
       "required": true,

@@ -1,10 +1,11 @@
 import { errors } from "@strapi/utils";
 
 import {
+  bubbleForRoute,
   bubblePrefixes,
-  reconcileBubbleSlug,
-  slugForRelation,
+  reconcileBubbleForRoute,
 } from "../../../../bubbles";
+import { DEFAULT_SITE, isSite, siteUrl, type Site } from "../../../../sites";
 import {
   assertApproved,
   clearReviewOnPublish,
@@ -17,8 +18,18 @@ const UID = "api::page.page" as const;
 
 const { ApplicationError } = errors;
 
-const websiteUrl = () =>
-  (process.env.WEBSITE_URL ?? "http://localhost:8001").replace(/\/+$/, "");
+/**
+ * Which site a route belongs to, through the bubble that owns it.
+ *
+ * A route outside every bubble has no site of its own, so it falls back
+ * to the default — it is nobody's section, and the check it is used for
+ * is only about whether the site already serves that path.
+ */
+const siteForRoute = async (route: string): Promise<Site> => {
+  const owner = await bubbleForRoute(strapi, route);
+
+  return isSite(owner?.site) ? owner.site : DEFAULT_SITE;
+};
 
 const enforceWebsiteCheck = () =>
   (process.env.ROUTE_CHECK_ENFORCE ?? "true").toLowerCase() !== "false";
@@ -34,7 +45,9 @@ const enforceWebsiteCheck = () =>
  * not be unusable because the site is down.
  */
 const checkWithWebsite = async (route: string) => {
-  const url = `${websiteUrl()}/_cms/route-check?path=${encodeURIComponent(route)}`;
+  const site = await siteForRoute(route);
+  const url =
+    `${siteUrl(site)}/_cms/route-check?path=${encodeURIComponent(route)}`;
 
   let payload: any;
 
@@ -85,7 +98,9 @@ const purgeWebsiteCache = async (route?: string) => {
   }
 
   try {
-    await fetch(`${websiteUrl()}/_cms/cache/purge`, {
+    const site = await siteForRoute(route ?? "");
+
+    await fetch(`${siteUrl(site)}/_cms/cache/purge`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -163,27 +178,26 @@ const resolveDocumentId = async (event: any): Promise<string | undefined> => {
 };
 
 /**
- * Copy the bubble's slug onto the page.
+ * The route decides which bubble a page belongs to.
  *
- * The permission condition that decides who can see a page has to read
- * a plain field: Strapi evaluates it in memory against the fetched
- * entity when a single page is opened, and relations are not populated
- * for that check, so `bubble.slug` is always undefined there. Keeping
- * the slug on the page itself is what makes the rule work in both the
- * list and the edit view.
+ * Both are written together so they cannot disagree. They used to: the
+ * bubble was a field somebody picked while the site served the page by
+ * its route, and nothing tied the two. A page could be edited by one
+ * team, reviewed by that team, published by that team, and land under
+ * another team's prefix — who never saw it. Forgetting the field was
+ * the other half of the same problem: the page went to no bubble and
+ * vanished from the list of the person who had just made it.
+ *
+ * `bubble_slug` is a copy of the bubble's slug kept on the page because
+ * the permission condition has to read a plain column: Strapi evaluates
+ * it in memory against the fetched entity, where relations are not
+ * populated, so `bubble.slug` is always undefined there.
  */
-const applyBubbleSlug = async (event: any) => {
-  const { data } = event.params;
+const applyBubbleFromRoute = async (data: any, route: string) => {
+  const owner = await bubbleForRoute(strapi, route);
 
-  if (!data || !("bubble" in data)) {
-    return;
-  }
-
-  const slug = await slugForRelation(strapi, data.bubble);
-
-  if (slug !== undefined) {
-    data.bubble_slug = slug;
-  }
+  data.bubble = owner ? owner.id : null;
+  data.bubble_slug = owner ? owner.slug : null;
 };
 
 const applyRouteRules = async (event: any, isCreate: boolean) => {
@@ -206,6 +220,9 @@ const applyRouteRules = async (event: any, isCreate: boolean) => {
 
   data.route = route;
 
+  // Whoever the route puts it under owns it, whatever the write said.
+  await applyBubbleFromRoute(data, route);
+
   // An update whose document could not be identified (a bulk write, say)
   // is left to Strapi's own unique validation rather than refused here.
   if (isCreate || documentId) {
@@ -217,7 +234,6 @@ const applyRouteRules = async (event: any, isCreate: boolean) => {
 
 export default {
   async beforeCreate(event: any) {
-    await applyBubbleSlug(event);
     await applyRouteRules(event, true);
 
     // Publishing does not update the draft — it writes a second row
@@ -231,7 +247,6 @@ export default {
     }
   },
   async beforeUpdate(event: any) {
-    await applyBubbleSlug(event);
     await applyRouteRules(event, false);
 
     const { data } = event.params;
@@ -245,7 +260,7 @@ export default {
   },
   async afterCreate(event: any) {
     await purgeWebsiteCache(event.result?.route);
-    await reconcileBubbleSlug(strapi, event.result?.id);
+    await reconcileBubbleForRoute(strapi, event.result?.id);
 
     // A row created with publishedAt set is a publish: the document
     // service does not update the draft, it writes a second row.
@@ -255,7 +270,7 @@ export default {
   },
   async afterUpdate(event: any) {
     await purgeWebsiteCache(event.result?.route);
-    await reconcileBubbleSlug(strapi, event.result?.id);
+    await reconcileBubbleForRoute(strapi, event.result?.id);
   },
   async afterDelete(event: any) {
     await purgeWebsiteCache(event.result?.route);

@@ -1,6 +1,7 @@
 import { errors } from "@strapi/utils";
 
 import { forgetBubblePrefixes, syncBubbleRoles } from "../../../../bubbles";
+import { assertPrefixIsFree } from "../../../../sites";
 import { ROUTE_PATTERN } from "../../../../utils/route";
 
 const { ApplicationError } = errors;
@@ -52,13 +53,45 @@ const resync = async (strapi: any) => {
   }
 };
 
+/** The bubble being written, so its own prefix is not a clash. */
+const documentIdOf = async (event: any): Promise<string | undefined> => {
+  const { data, where } = event.params;
+
+  if (data?.documentId) {
+    return data.documentId;
+  }
+
+  if (where?.id === undefined) {
+    return undefined;
+  }
+
+  const row = await strapi.db.query("api::bubble.bubble").findOne({
+    where: { id: where.id },
+    select: ["documentId"],
+  });
+
+  return row?.documentId;
+};
+
 export default {
   async beforeCreate(event: any) {
     validate(event.params.data);
+
+    if (event.params.data?.prefix) {
+      await assertPrefixIsFree(strapi, event.params.data.prefix);
+    }
   },
 
   async beforeUpdate(event: any) {
     validate(event.params.data);
+
+    if (event.params.data?.prefix) {
+      await assertPrefixIsFree(
+        strapi,
+        event.params.data.prefix,
+        await documentIdOf(event)
+      );
+    }
   },
 
   async afterCreate() {
