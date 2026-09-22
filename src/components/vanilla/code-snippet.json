@@ -8,12 +8,11 @@
   "options": {},
   "attributes": {
     "title": { "type": "string" },
-    "blocks": { "type": "component", "repeatable": true, "component": "shared.code-block", "required": true },
+    "blocks": { "type": "component", "repeatable": true, "component": "shared.code-block" },
     "width": {
       "type": "enumeration",
       "enum": ["fixed", "full"],
-      "default": "fixed",
-      "required": true
+      "default": "fixed"
     }
   }
 }

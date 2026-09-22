@@ -16,8 +16,7 @@
     "cards": {
       "type": "component",
       "repeatable": true,
-      "component": "shared.card",
-      "required": true
+      "component": "shared.card"
     },
     "highlight_images": {
       "type": "boolean",
@@ -33,8 +32,7 @@
         "cinematic",
         "auto"
       ],
-      "default": "ratio_2_3",
-      "required": true
+      "default": "ratio_2_3"
     }
   }
 }

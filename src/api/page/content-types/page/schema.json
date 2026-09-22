@@ -14,12 +14,10 @@
   "attributes": {
     "title": {
       "type": "string",
-      "required": true,
       "description": "Used as the <h1> fallback and as the browser tab title"
     },
     "route": {
       "type": "string",
-      "required": true,
       "unique": true,
       "regex": "^/[a-z0-9][a-z0-9\\-]*(/[a-z0-9][a-z0-9\\-]*)*$",
       "description": "The path this page is served at, e.g. /engage/open-source-report. Lowercase, no trailing slash."
@@ -59,7 +57,6 @@
         "dark"
       ],
       "default": "default",
-      "required": true,
       "description": "Maps to the body class: is-paper / is-dark"
     },
     "show_navigation": {

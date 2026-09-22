@@ -9,6 +9,6 @@
   "attributes": {
     "title": { "type": "string" },
     "label": { "type": "string", "description": "Accessible name for the tab list, e.g. 'Installation methods'" },
-    "items": { "type": "component", "repeatable": true, "component": "shared.tab-item", "required": true }
+    "items": { "type": "component", "repeatable": true, "component": "shared.tab-item" }
   }
 }

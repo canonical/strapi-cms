@@ -51,6 +51,7 @@ const SPINNER_STYLES = `
 `;
 
 const DOCKED_CLASS = "cms-preview-docked";
+const CARD_ROW_CLASS = "cms-card-row";
 const DOCK_STORAGE_KEY = "cms-preview-docked";
 const PANEL_WIDTH = "50vw";
 
@@ -78,6 +79,37 @@ const DOCK_STYLES = `
    */
   body.${DOCKED_CLASS} :has(> [data-strapi-main-content]) {
     grid-template-columns: 1fr;
+  }
+
+  /*
+   * The side cards, laid out as a row above the form.
+   *
+   * A rule rather than inline styles on each card, because the cards do
+   * not all exist when the row is built: the review card is mounted
+   * when the Pending approval tab opens, and inline styles can only
+   * reach what is already there. Left unstyled it sized to its content
+   * — a paragraph of text against two columns of buttons — and took the
+   * row from the other two.
+   *
+   * The class goes on the grid item, which is always there, and the
+   * :has() picks out whatever element actually holds the panels. Strapi
+   * renders each one as an <aside>, one level down inside a column
+   * Flex, but has moved them before now.
+   */
+  .${CARD_ROW_CLASS}:has(> aside),
+  .${CARD_ROW_CLASS} > *:has(> aside) {
+    align-items: stretch;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 1.6rem;
+    width: 100%;
+  }
+
+  .${CARD_ROW_CLASS}:has(> aside) > aside,
+  .${CARD_ROW_CLASS} > *:has(> aside) > aside {
+    flex: 1 1 0;
+    min-width: 0;
   }
 `;
 
@@ -199,6 +231,7 @@ const useStackedPanels = (isDocked: boolean) => {
     const dress = (main: Element, grid: HTMLElement) => {
       const [form, panels] = Array.from(grid.children) as HTMLElement[];
       const saved: Array<[HTMLElement, string]> = [];
+      const classed: HTMLElement[] = [];
 
       const restyle = (element: HTMLElement, styles: Partial<CSSStyleDeclaration>) => {
         saved.push([element, element.style.cssText]);
@@ -209,6 +242,7 @@ const useStackedPanels = (isDocked: boolean) => {
         saved.forEach(([element, cssText]) => {
           element.style.cssText = cssText;
         });
+        classed.forEach((element) => element.classList.remove(CARD_ROW_CLASS));
       };
 
       // The cards stay put as the form scrolls past them, docked or not:
@@ -269,26 +303,11 @@ const useStackedPanels = (isDocked: boolean) => {
       restyle(form, { gridColumn: "1 / -1", order: "2", width: "100%" });
 
       // The cards sit in a column inside the grid item, so turning the
-      // item itself into a row is not enough — lay out whichever element
-      // actually holds them.
-      const cardHolder = (
-        panels.children.length === 1 ? panels.firstElementChild : panels
-      ) as HTMLElement | null;
-
-      if (cardHolder) {
-        restyle(cardHolder, {
-          alignItems: "stretch",
-          display: "flex",
-          flexDirection: "row",
-          flexWrap: "nowrap",
-          gap: "1.6rem",
-          width: "100%",
-        });
-
-        Array.from(cardHolder.children).forEach((card) => {
-          restyle(card as HTMLElement, { flex: "1 1 0", minWidth: "0" });
-        });
-      }
+      // item itself into a row is not enough. The stylesheet finds the
+      // element that actually holds them; all this has to mark is the
+      // grid item, which is here whether or not the cards are yet.
+      panels.classList.add(CARD_ROW_CLASS);
+      classed.push(panels);
 
       return undo;
     };

@@ -12,8 +12,7 @@
       "description": "Optional heading above the quote, e.g. 'Used by professionals'"
     },
     "quote": {
-      "type": "text",
-      "required": true
+      "type": "text"
     },
     "citation": {
       "type": "string",
@@ -42,8 +41,7 @@
         "medium",
         "large"
       ],
-      "default": "small",
-      "required": true
+      "default": "small"
     },
     "is_shallow": {
       "type": "boolean",

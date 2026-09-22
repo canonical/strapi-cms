@@ -8,14 +8,12 @@
   "options": {},
   "attributes": {
     "name": {
-      "type": "string",
-      "required": true
+      "type": "string"
     },
     "image": {
       "type": "component",
       "repeatable": false,
-      "component": "shared.image",
-      "required": true
+      "component": "shared.image"
     },
     "url": {
       "type": "string"

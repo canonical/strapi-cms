@@ -8,16 +8,13 @@
   "options": {},
   "attributes": {
     "form_id": {
-      "type": "string",
-      "required": true
+      "type": "string"
     },
     "return_url": {
-      "type": "string",
-      "required": true
+      "type": "string"
     },
     "title_text": {
-      "type": "string",
-      "required": true
+      "type": "string"
     },
     "form_action": {
       "type": "string",

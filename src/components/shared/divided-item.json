@@ -7,7 +7,7 @@
   },
   "options": {},
   "attributes": {
-    "title": { "type": "string", "required": true },
+    "title": { "type": "string" },
     "content": { "type": "richtext" },
     "link": {
       "type": "component",

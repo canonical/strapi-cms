@@ -38,14 +38,19 @@
       "type": "string",
       "description": "What the video is, for screen readers"
     },
+    "image": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.image",
+      "description": "A picture for the section's second column. Rendered as the macro's \"image\" item, alongside the copy."
+    },
     "layout": {
       "type": "enumeration",
       "enum": [
         "fifty_fifty",
         "full_width"
       ],
-      "default": "fifty_fifty",
-      "required": true
+      "default": "fifty_fifty"
     },
     "rule": {
       "type": "enumeration",

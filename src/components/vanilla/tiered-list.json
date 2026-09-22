@@ -7,14 +7,13 @@
   },
   "options": {},
   "attributes": {
-    "title": { "type": "string", "required": true },
+    "title": { "type": "string" },
     "intro": { "type": "richtext" },
     "links": { "type": "component", "repeatable": true, "component": "shared.link" },
     "items": {
       "type": "component",
       "repeatable": true,
-      "component": "shared.divided-item",
-      "required": true
+      "component": "shared.divided-item"
     },
     "is_description_full_width": { "type": "boolean", "default": false },
     "is_list_full_width_on_tablet": { "type": "boolean", "default": false },

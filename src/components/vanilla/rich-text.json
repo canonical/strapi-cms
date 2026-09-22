@@ -7,12 +7,11 @@
   },
   "options": {},
   "attributes": {
-    "content": { "type": "richtext", "required": true },
+    "content": { "type": "richtext" },
     "width": {
       "type": "enumeration",
       "enum": ["fixed", "narrow", "full"],
-      "default": "fixed",
-      "required": true
+      "default": "fixed"
     },
     "spacing": {
       "type": "enumeration",

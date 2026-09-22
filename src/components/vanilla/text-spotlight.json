@@ -8,8 +8,7 @@
   "options": {},
   "attributes": {
     "title_text": {
-      "type": "string",
-      "required": true
+      "type": "string"
     },
     "item_heading_level": {
       "type": "string",

@@ -8,12 +8,10 @@
   "options": {},
   "attributes": {
     "label": {
-      "type": "string",
-      "required": true
+      "type": "string"
     },
     "url": {
-      "type": "string",
-      "required": true
+      "type": "string"
     },
     "appearance": {
       "type": "enumeration",
@@ -26,8 +24,7 @@
         "text",
         "soft"
       ],
-      "default": "default",
-      "required": true
+      "default": "default"
     },
     "open_in_new_tab": {
       "type": "boolean",

@@ -2,17 +2,24 @@
   "collectionName": "components_vanilla_htmls",
   "info": {
     "displayName": "Custom HTML",
-    "description": "An escape hatch for markup Vanilla patterns do not cover",
+    "description": "Hand-written markup, styled with Vanilla Framework's CSS classes. The escape hatch for the patterns that have no Jinja macro.",
     "icon": "code"
   },
   "options": {},
   "attributes": {
-    "content": { "type": "text", "required": true },
+    "content": {
+      "type": "text",
+      "description": "HTML, using Vanilla's own classes (p-section, grid-row, p-table, p-list, ...). Sanitised on the way out: no <script>, <style> or event handlers."
+    },
     "width": {
       "type": "enumeration",
-      "enum": ["fixed", "full"],
+      "enum": ["fixed", "full", "raw"],
       "default": "fixed",
-      "required": true
+      "description": "How the markup is wrapped. fixed: centred on the grid. full: edge to edge. raw: no wrapper at all, for markup that brings its own <section> and grid."
+    },
+    "anchor": {
+      "type": "string",
+      "description": "Optional id, so the section can be linked to with #anchor. Ignored when the width is raw."
     }
   }
 }

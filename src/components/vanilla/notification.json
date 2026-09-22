@@ -10,10 +10,9 @@
     "status": {
       "type": "enumeration",
       "enum": ["information", "positive", "caution", "negative"],
-      "default": "information",
-      "required": true
+      "default": "information"
     },
     "title": { "type": "string" },
-    "message": { "type": "richtext", "required": true }
+    "message": { "type": "richtext" }
   }
 }

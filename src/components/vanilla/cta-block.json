@@ -7,9 +7,9 @@
   },
   "options": {},
   "attributes": {
-    "title": { "type": "string", "required": true },
+    "title": { "type": "string" },
     "content": { "type": "richtext" },
-    "links": { "type": "component", "repeatable": true, "component": "shared.link", "required": true },
+    "links": { "type": "component", "repeatable": true, "component": "shared.link" },
     "is_dark": { "type": "boolean", "default": false }
   }
 }

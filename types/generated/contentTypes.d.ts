@@ -465,18 +465,13 @@ export interface ApiBubbleBubble extends Struct.CollectionTypeSchema {
       'api::bubble.bubble'
     > &
       Schema.Attribute.Private;
-    name: Schema.Attribute.String & Schema.Attribute.Required;
+    name: Schema.Attribute.String;
     pages: Schema.Attribute.Relation<'oneToMany', 'api::page.page'>;
-    prefix: Schema.Attribute.String &
-      Schema.Attribute.Required &
-      Schema.Attribute.Unique;
+    prefix: Schema.Attribute.String & Schema.Attribute.Unique;
     publishedAt: Schema.Attribute.DateTime;
     site: Schema.Attribute.Enumeration<['ubuntu.com', 'canonical.com']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'ubuntu.com'>;
-    slug: Schema.Attribute.String &
-      Schema.Attribute.Required &
-      Schema.Attribute.Unique;
+    slug: Schema.Attribute.String & Schema.Attribute.Unique;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -497,7 +492,7 @@ export interface ApiPageCommentPageComment extends Struct.CollectionTypeSchema {
   };
   attributes: {
     author: Schema.Attribute.String;
-    body: Schema.Attribute.Text & Schema.Attribute.Required;
+    body: Schema.Attribute.Text;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -507,7 +502,7 @@ export interface ApiPageCommentPageComment extends Struct.CollectionTypeSchema {
       'api::page-comment.page-comment'
     > &
       Schema.Attribute.Private;
-    page_document_id: Schema.Attribute.String & Schema.Attribute.Required;
+    page_document_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     resolved: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     section_index: Schema.Attribute.Integer;
@@ -534,7 +529,6 @@ export interface ApiPageVersionPageVersion extends Struct.CollectionTypeSchema {
     action: Schema.Attribute.Enumeration<
       ['create', 'update', 'publish', 'unpublish', 'restore']
     > &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'update'>;
     author: Schema.Attribute.String;
     createdAt: Schema.Attribute.DateTime;
@@ -546,10 +540,10 @@ export interface ApiPageVersionPageVersion extends Struct.CollectionTypeSchema {
       'api::page-version.page-version'
     > &
       Schema.Attribute.Private;
-    page_document_id: Schema.Attribute.String & Schema.Attribute.Required;
+    page_document_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     route: Schema.Attribute.String;
-    snapshot: Schema.Attribute.JSON & Schema.Attribute.Required;
+    snapshot: Schema.Attribute.JSON;
     title: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
@@ -624,9 +618,7 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
       Schema.Attribute.SetMinMaxLength<{
         maxLength: 64;
       }>;
-    route: Schema.Attribute.String &
-      Schema.Attribute.Required &
-      Schema.Attribute.Unique;
+    route: Schema.Attribute.String & Schema.Attribute.Unique;
     sections: Schema.Attribute.DynamicZone<
       [
         'vanilla.hero',
@@ -667,9 +659,8 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
     show_navigation: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<true>;
     theme: Schema.Attribute.Enumeration<['default', 'paper', 'dark']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'default'>;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
+    title: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;

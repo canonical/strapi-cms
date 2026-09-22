@@ -14,8 +14,8 @@ import {
 } from "./review";
 import { SEED_BUBBLES } from "./seed/bubbles";
 import { CONFIDENTIAL_COMPUTING_PAGES } from "./seed/confidential-computing";
-import { EMBEDDED_PAGES } from "./seed/embedded";
-import { REAL_TIME_PAGES } from "./seed/real-time";
+import { MLOPS_PAGES } from "./seed/mlops";
+import { OBSERVABILITY_PAGES } from "./seed/observability";
 import { settleBubbleSites } from "./sites";
 import { registerSignupRoutes } from "./signup";
 import {
@@ -73,9 +73,11 @@ const grantPublicReadAccess = async (strapi: Core.Strapi) => {
  * changes are never overwritten: a route that already exists is skipped.
  */
 const SEED_PAGES = [
-  ...REAL_TIME_PAGES,
+  // ubuntu.com
   ...CONFIDENTIAL_COMPUTING_PAGES,
-  ...EMBEDDED_PAGES,
+  // canonical.com
+  ...MLOPS_PAGES,
+  ...OBSERVABILITY_PAGES,
 ];
 
 const seedExamplePages = async (strapi: Core.Strapi) => {

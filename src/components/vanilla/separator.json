@@ -10,14 +10,12 @@
     "style": {
       "type": "enumeration",
       "enum": ["default", "muted", "highlight", "blank"],
-      "default": "default",
-      "required": true
+      "default": "default"
     },
     "spacing": {
       "type": "enumeration",
       "enum": ["default", "shallow", "deep"],
-      "default": "default",
-      "required": true
+      "default": "default"
     }
   }
 }

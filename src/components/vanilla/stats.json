@@ -9,12 +9,11 @@
   "attributes": {
     "title": { "type": "string" },
     "intro": { "type": "richtext" },
-    "items": { "type": "component", "repeatable": true, "component": "shared.stat", "required": true },
+    "items": { "type": "component", "repeatable": true, "component": "shared.stat" },
     "columns": {
       "type": "enumeration",
       "enum": ["two", "three", "four"],
-      "default": "three",
-      "required": true
+      "default": "three"
     }
   }
 }

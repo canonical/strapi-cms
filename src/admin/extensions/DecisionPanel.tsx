@@ -10,6 +10,11 @@ import { useReviewOpen, useReviewState } from "./reviewState";
  * is the tab on show — a reviewer is deciding on the draft in front of
  * them, not stepping through what it used to be, and the decision
  * belongs with Publish and Save rather than under a comment box.
+ *
+ * Someone without review permission still sees where the page has got
+ * to, but not why they cannot act on it: the review below the cards
+ * already says that, and saying it twice made this card several times
+ * the width of the two beside it.
  */
 
 const CLASS = "cms-decision";
@@ -131,12 +136,7 @@ const Decision = ({ documentId }: { documentId: string }) => {
 
           {blocked ? <span className={`${CLASS}__why`}>{blocked}</span> : null}
         </>
-      ) : (
-        <span className={`${CLASS}__why`}>
-          You can read this review but not take part in it. Review
-          permission for this bubble is granted in Settings → Users.
-        </span>
-      )}
+      ) : null}
     </div>
   );
 };

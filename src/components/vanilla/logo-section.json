@@ -8,6 +8,6 @@
   "options": {},
   "attributes": {
     "title": { "type": "string" },
-    "logos": { "type": "component", "repeatable": true, "component": "shared.logo", "required": true }
+    "logos": { "type": "component", "repeatable": true, "component": "shared.logo" }
   }
 }

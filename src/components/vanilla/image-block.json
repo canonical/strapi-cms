@@ -10,8 +10,7 @@
     "image": {
       "type": "component",
       "repeatable": false,
-      "component": "shared.image",
-      "required": true
+      "component": "shared.image"
     },
     "aspect_ratio": {
       "type": "enumeration",
@@ -23,8 +22,7 @@
         "square",
         "cinematic"
       ],
-      "default": "none",
-      "required": true
+      "default": "none"
     },
     "width": {
       "type": "enumeration",
@@ -33,8 +31,7 @@
         "full",
         "narrow"
       ],
-      "default": "fixed",
-      "required": true
+      "default": "fixed"
     },
     "caption": {
       "type": "string"

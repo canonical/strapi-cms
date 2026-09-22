@@ -7,14 +7,13 @@
   },
   "options": {},
   "attributes": {
-    "title": { "type": "string", "required": true, "description": "Accessible title for the iframe" },
-    "url": { "type": "string", "required": true, "description": "Embed URL, e.g. https://www.youtube.com/embed/VIDEO_ID" },
+    "title": { "type": "string", "description": "Accessible title for the iframe" },
+    "url": { "type": "string", "description": "Embed URL, e.g. https://www.youtube.com/embed/VIDEO_ID" },
     "caption": { "type": "string" },
     "width": {
       "type": "enumeration",
       "enum": ["fixed", "full", "narrow"],
-      "default": "fixed",
-      "required": true
+      "default": "fixed"
     }
   }
 }

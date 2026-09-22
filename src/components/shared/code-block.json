@@ -15,8 +15,7 @@
       "default": "bash"
     },
     "content": {
-      "type": "text",
-      "required": true
+      "type": "text"
     },
     "is_numbered": {
       "type": "boolean",

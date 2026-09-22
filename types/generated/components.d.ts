@@ -8,9 +8,9 @@ export interface SharedAccordionItem extends Struct.ComponentSchema {
     icon: 'chevronDown';
   };
   attributes: {
-    content: Schema.Attribute.RichText & Schema.Attribute.Required;
+    content: Schema.Attribute.RichText;
     is_expanded: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
+    title: Schema.Attribute.String;
   };
 }
 
@@ -38,7 +38,7 @@ export interface SharedCodeBlock extends Struct.ComponentSchema {
     icon: 'code';
   };
   attributes: {
-    content: Schema.Attribute.Text & Schema.Attribute.Required;
+    content: Schema.Attribute.Text;
     is_numbered: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     is_wrapped: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     language: Schema.Attribute.String & Schema.Attribute.DefaultTo<'bash'>;
@@ -56,7 +56,7 @@ export interface SharedDividedItem extends Struct.ComponentSchema {
   attributes: {
     content: Schema.Attribute.RichText;
     link: Schema.Attribute.Component<'shared.link', false>;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
+    title: Schema.Attribute.String;
   };
 }
 
@@ -90,13 +90,12 @@ export interface SharedLink extends Struct.ComponentSchema {
     appearance: Schema.Attribute.Enumeration<
       ['default', 'positive', 'negative', 'base', 'link', 'text', 'soft']
     > &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'default'>;
-    label: Schema.Attribute.String & Schema.Attribute.Required;
+    label: Schema.Attribute.String;
     open_in_new_tab: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<false>;
     opens_modal: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
-    url: Schema.Attribute.String & Schema.Attribute.Required;
+    url: Schema.Attribute.String;
   };
 }
 
@@ -111,7 +110,7 @@ export interface SharedListItem extends Struct.ComponentSchema {
     description: Schema.Attribute.RichText;
     is_ticked: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     link: Schema.Attribute.Component<'shared.link', false>;
-    text: Schema.Attribute.String & Schema.Attribute.Required;
+    text: Schema.Attribute.String;
   };
 }
 
@@ -123,9 +122,8 @@ export interface SharedLogo extends Struct.ComponentSchema {
     icon: 'apps';
   };
   attributes: {
-    image: Schema.Attribute.Component<'shared.image', false> &
-      Schema.Attribute.Required;
-    name: Schema.Attribute.String & Schema.Attribute.Required;
+    image: Schema.Attribute.Component<'shared.image', false>;
+    name: Schema.Attribute.String;
     url: Schema.Attribute.String;
   };
 }
@@ -159,8 +157,8 @@ export interface SharedStat extends Struct.ComponentSchema {
   };
   attributes: {
     description: Schema.Attribute.Text;
-    label: Schema.Attribute.String & Schema.Attribute.Required;
-    value: Schema.Attribute.String & Schema.Attribute.Required;
+    label: Schema.Attribute.String;
+    value: Schema.Attribute.String;
   };
 }
 
@@ -172,8 +170,8 @@ export interface SharedTabItem extends Struct.ComponentSchema {
     icon: 'folder';
   };
   attributes: {
-    content: Schema.Attribute.RichText & Schema.Attribute.Required;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
+    content: Schema.Attribute.RichText;
+    title: Schema.Attribute.String;
   };
 }
 
@@ -187,8 +185,7 @@ export interface VanillaAccordion extends Struct.ComponentSchema {
   attributes: {
     allow_multiple_open: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<false>;
-    items: Schema.Attribute.Component<'shared.accordion-item', true> &
-      Schema.Attribute.Required;
+    items: Schema.Attribute.Component<'shared.accordion-item', true>;
     layout: Schema.Attribute.Enumeration<
       [
         'full_width',
@@ -197,7 +194,6 @@ export interface VanillaAccordion extends Struct.ComponentSchema {
         'seventyfive_twentyfive',
       ]
     > &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'full_width'>;
     title: Schema.Attribute.String;
   };
@@ -252,14 +248,12 @@ export interface VanillaCardRow extends Struct.ComponentSchema {
     icon: 'grid';
   };
   attributes: {
-    cards: Schema.Attribute.Component<'shared.card', true> &
-      Schema.Attribute.Required;
+    cards: Schema.Attribute.Component<'shared.card', true>;
     highlight_images: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<true>;
     image_aspect_ratio: Schema.Attribute.Enumeration<
       ['square', 'ratio_2_3', 'ratio_3_2', 'ratio_16_9', 'cinematic', 'auto']
     > &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'ratio_2_3'>;
     intro: Schema.Attribute.RichText;
     title: Schema.Attribute.String;
@@ -274,11 +268,9 @@ export interface VanillaCodeSnippet extends Struct.ComponentSchema {
     icon: 'code';
   };
   attributes: {
-    blocks: Schema.Attribute.Component<'shared.code-block', true> &
-      Schema.Attribute.Required;
+    blocks: Schema.Attribute.Component<'shared.code-block', true>;
     title: Schema.Attribute.String;
     width: Schema.Attribute.Enumeration<['fixed', 'full']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'fixed'>;
   };
 }
@@ -293,9 +285,8 @@ export interface VanillaCtaBlock extends Struct.ComponentSchema {
   attributes: {
     content: Schema.Attribute.RichText;
     is_dark: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
-    links: Schema.Attribute.Component<'shared.link', true> &
-      Schema.Attribute.Required;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
+    links: Schema.Attribute.Component<'shared.link', true>;
+    title: Schema.Attribute.String;
   };
 }
 
@@ -322,15 +313,14 @@ export interface VanillaDividedList extends Struct.ComponentSchema {
   attributes: {
     is_split_on_medium: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<false>;
-    items: Schema.Attribute.Component<'shared.divided-item', true> &
-      Schema.Attribute.Required;
+    items: Schema.Attribute.Component<'shared.divided-item', true>;
     rule: Schema.Attribute.Enumeration<
       ['default', 'muted', 'highlight', 'none']
     > &
       Schema.Attribute.DefaultTo<'default'>;
     spacing: Schema.Attribute.Enumeration<['default', 'shallow', 'deep']> &
       Schema.Attribute.DefaultTo<'default'>;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
+    title: Schema.Attribute.String;
   };
 }
 
@@ -343,10 +333,9 @@ export interface VanillaEmbed extends Struct.ComponentSchema {
   };
   attributes: {
     caption: Schema.Attribute.String;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
-    url: Schema.Attribute.String & Schema.Attribute.Required;
+    title: Schema.Attribute.String;
+    url: Schema.Attribute.String;
     width: Schema.Attribute.Enumeration<['fixed', 'full', 'narrow']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'fixed'>;
   };
 }
@@ -360,12 +349,10 @@ export interface VanillaFeatureList extends Struct.ComponentSchema {
   };
   attributes: {
     columns: Schema.Attribute.Enumeration<['one', 'two', 'three']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'one'>;
     intro: Schema.Attribute.RichText;
     is_divided: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
-    items: Schema.Attribute.Component<'shared.list-item', true> &
-      Schema.Attribute.Required;
+    items: Schema.Attribute.Component<'shared.list-item', true>;
     layout: Schema.Attribute.Enumeration<
       [
         'full_width',
@@ -374,7 +361,6 @@ export interface VanillaFeatureList extends Struct.ComponentSchema {
         'seventyfive_twentyfive',
       ]
     > &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'fifty_fifty'>;
     title: Schema.Attribute.String;
   };
@@ -401,25 +387,24 @@ export interface VanillaHero extends Struct.ComponentSchema {
         'stacked',
       ]
     > &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'fifty_fifty'>;
     links: Schema.Attribute.Component<'shared.link', true>;
     subtitle: Schema.Attribute.Text;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
+    title: Schema.Attribute.String;
   };
 }
 
 export interface VanillaHtml extends Struct.ComponentSchema {
   collectionName: 'components_vanilla_htmls';
   info: {
-    description: 'An escape hatch for markup Vanilla patterns do not cover';
+    description: "Hand-written markup, styled with Vanilla Framework's CSS classes. The escape hatch for the patterns that have no Jinja macro.";
     displayName: 'Custom HTML';
     icon: 'code';
   };
   attributes: {
-    content: Schema.Attribute.Text & Schema.Attribute.Required;
-    width: Schema.Attribute.Enumeration<['fixed', 'full']> &
-      Schema.Attribute.Required &
+    anchor: Schema.Attribute.String;
+    content: Schema.Attribute.Text;
+    width: Schema.Attribute.Enumeration<['fixed', 'full', 'raw']> &
       Schema.Attribute.DefaultTo<'fixed'>;
   };
 }
@@ -435,13 +420,10 @@ export interface VanillaImageBlock extends Struct.ComponentSchema {
     aspect_ratio: Schema.Attribute.Enumeration<
       ['none', 'ratio_16_9', 'ratio_3_2', 'ratio_2_3', 'square', 'cinematic']
     > &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'none'>;
     caption: Schema.Attribute.String;
-    image: Schema.Attribute.Component<'shared.image', false> &
-      Schema.Attribute.Required;
+    image: Schema.Attribute.Component<'shared.image', false>;
     width: Schema.Attribute.Enumeration<['fixed', 'full', 'narrow']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'fixed'>;
   };
 }
@@ -493,8 +475,7 @@ export interface VanillaLogoSection extends Struct.ComponentSchema {
     icon: 'apps';
   };
   attributes: {
-    logos: Schema.Attribute.Component<'shared.logo', true> &
-      Schema.Attribute.Required;
+    logos: Schema.Attribute.Component<'shared.logo', true>;
     title: Schema.Attribute.String;
   };
 }
@@ -508,11 +489,9 @@ export interface VanillaMediaObjectList extends Struct.ComponentSchema {
   };
   attributes: {
     columns: Schema.Attribute.Enumeration<['one', 'two', 'three']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'two'>;
     intro: Schema.Attribute.RichText;
-    items: Schema.Attribute.Component<'shared.card', true> &
-      Schema.Attribute.Required;
+    items: Schema.Attribute.Component<'shared.card', true>;
     title: Schema.Attribute.String;
   };
 }
@@ -531,20 +510,20 @@ export interface VanillaNewsletterSignup extends Struct.ComponentSchema {
       Schema.Attribute.DefaultTo<"I agree to receive information about Canonical's products and services.">;
     form_action: Schema.Attribute.String &
       Schema.Attribute.DefaultTo<'https://ubuntu.com/marketo/submit'>;
-    form_id: Schema.Attribute.String & Schema.Attribute.Required;
+    form_id: Schema.Attribute.String;
     hide_newsletter_block_rule: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<false>;
     input_label: Schema.Attribute.String &
       Schema.Attribute.DefaultTo<'Work email'>;
     layout: Schema.Attribute.String & Schema.Attribute.DefaultTo<'25-75'>;
-    return_url: Schema.Attribute.String & Schema.Attribute.Required;
+    return_url: Schema.Attribute.String;
     slot_addendum: Schema.Attribute.RichText;
     slot_description: Schema.Attribute.RichText;
     slot_hidden_fields: Schema.Attribute.RichText;
     slot_honeypot_fields: Schema.Attribute.RichText;
     submit_btn_class: Schema.Attribute.String &
       Schema.Attribute.DefaultTo<'js-submit-button'>;
-    title_text: Schema.Attribute.String & Schema.Attribute.Required;
+    title_text: Schema.Attribute.String;
     top_rule_variant: Schema.Attribute.Enumeration<
       ['muted', 'highlighted', 'default', 'none']
     > &
@@ -560,11 +539,10 @@ export interface VanillaNotification extends Struct.ComponentSchema {
     icon: 'bell';
   };
   attributes: {
-    message: Schema.Attribute.RichText & Schema.Attribute.Required;
+    message: Schema.Attribute.RichText;
     status: Schema.Attribute.Enumeration<
       ['information', 'positive', 'caution', 'negative']
     > &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'information'>;
     title: Schema.Attribute.String;
   };
@@ -601,9 +579,8 @@ export interface VanillaQuote extends Struct.ComponentSchema {
     citation_title: Schema.Attribute.String;
     is_shallow: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     logo: Schema.Attribute.Component<'shared.image', false>;
-    quote: Schema.Attribute.Text & Schema.Attribute.Required;
+    quote: Schema.Attribute.Text;
     size: Schema.Attribute.Enumeration<['small', 'medium', 'large']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'small'>;
     source_url: Schema.Attribute.String;
     title: Schema.Attribute.String;
@@ -639,7 +616,7 @@ export interface VanillaRichHorizontalList extends Struct.ComponentSchema {
     slot_description: Schema.Attribute.RichText;
     slot_image: Schema.Attribute.RichText;
     slot_logo_section_items: Schema.Attribute.RichText;
-    title_text: Schema.Attribute.String & Schema.Attribute.Required;
+    title_text: Schema.Attribute.String;
   };
 }
 
@@ -651,11 +628,10 @@ export interface VanillaRichText extends Struct.ComponentSchema {
     icon: 'align-left';
   };
   attributes: {
-    content: Schema.Attribute.RichText & Schema.Attribute.Required;
+    content: Schema.Attribute.RichText;
     spacing: Schema.Attribute.Enumeration<['default', 'shallow', 'none']> &
       Schema.Attribute.DefaultTo<'default'>;
     width: Schema.Attribute.Enumeration<['fixed', 'narrow', 'full']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'fixed'>;
   };
 }
@@ -698,11 +674,11 @@ export interface VanillaSection extends Struct.ComponentSchema {
     embed_url: Schema.Attribute.String;
     heading_level: Schema.Attribute.Enumeration<['h2', 'h3', 'h4']> &
       Schema.Attribute.DefaultTo<'h2'>;
+    image: Schema.Attribute.Component<'shared.image', false>;
     is_split_on_medium: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<false>;
     label: Schema.Attribute.String;
     layout: Schema.Attribute.Enumeration<['fifty_fifty', 'full_width']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'fifty_fifty'>;
     links: Schema.Attribute.Component<'shared.link', true>;
     rule: Schema.Attribute.Enumeration<
@@ -726,12 +702,10 @@ export interface VanillaSeparator extends Struct.ComponentSchema {
   };
   attributes: {
     spacing: Schema.Attribute.Enumeration<['default', 'shallow', 'deep']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'default'>;
     style: Schema.Attribute.Enumeration<
       ['default', 'muted', 'highlight', 'blank']
     > &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'default'>;
   };
 }
@@ -745,11 +719,9 @@ export interface VanillaStats extends Struct.ComponentSchema {
   };
   attributes: {
     columns: Schema.Attribute.Enumeration<['two', 'three', 'four']> &
-      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'three'>;
     intro: Schema.Attribute.RichText;
-    items: Schema.Attribute.Component<'shared.stat', true> &
-      Schema.Attribute.Required;
+    items: Schema.Attribute.Component<'shared.stat', true>;
     title: Schema.Attribute.String;
   };
 }
@@ -762,8 +734,7 @@ export interface VanillaTabs extends Struct.ComponentSchema {
     icon: 'folder';
   };
   attributes: {
-    items: Schema.Attribute.Component<'shared.tab-item', true> &
-      Schema.Attribute.Required;
+    items: Schema.Attribute.Component<'shared.tab-item', true>;
     label: Schema.Attribute.String;
     title: Schema.Attribute.String;
   };
@@ -779,7 +750,7 @@ export interface VanillaTextSpotlight extends Struct.ComponentSchema {
   attributes: {
     item_heading_level: Schema.Attribute.String & Schema.Attribute.DefaultTo<2>;
     list_items: Schema.Attribute.JSON;
-    title_text: Schema.Attribute.String & Schema.Attribute.Required;
+    title_text: Schema.Attribute.String;
   };
 }
 
@@ -796,8 +767,7 @@ export interface VanillaTieredList extends Struct.ComponentSchema {
       Schema.Attribute.DefaultTo<false>;
     is_list_full_width_on_tablet: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<false>;
-    items: Schema.Attribute.Component<'shared.divided-item', true> &
-      Schema.Attribute.Required;
+    items: Schema.Attribute.Component<'shared.divided-item', true>;
     links: Schema.Attribute.Component<'shared.link', true>;
     rule: Schema.Attribute.Enumeration<
       ['default', 'muted', 'highlight', 'none']
@@ -805,7 +775,7 @@ export interface VanillaTieredList extends Struct.ComponentSchema {
       Schema.Attribute.DefaultTo<'default'>;
     spacing: Schema.Attribute.Enumeration<['default', 'shallow', 'deep']> &
       Schema.Attribute.DefaultTo<'default'>;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
+    title: Schema.Attribute.String;
   };
 }
 

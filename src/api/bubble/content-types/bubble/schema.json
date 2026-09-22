@@ -15,7 +15,6 @@
   "attributes": {
     "name": {
       "type": "string",
-      "required": true,
       "description": "How the bubble is spoken about, e.g. \"Ubuntu Pro\""
     },
     "site": {
@@ -25,19 +24,16 @@
         "canonical.com"
       ],
       "default": "ubuntu.com",
-      "required": true,
       "description": "Which site this bubble's pages belong to. A page's site follows from its route, through the bubble that owns that route."
     },
     "slug": {
       "type": "string",
-      "required": true,
       "unique": true,
       "regex": "^[a-z0-9][a-z0-9-]*$",
       "description": "Names the admin role for this bubble, e.g. \"pro\""
     },
     "prefix": {
       "type": "string",
-      "required": true,
       "unique": true,
       "description": "Where its pages live, e.g. \"/pro\""
     },

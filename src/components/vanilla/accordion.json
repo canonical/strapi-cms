@@ -13,8 +13,7 @@
     "items": {
       "type": "component",
       "repeatable": true,
-      "component": "shared.accordion-item",
-      "required": true
+      "component": "shared.accordion-item"
     },
     "allow_multiple_open": {
       "type": "boolean",
@@ -28,8 +27,7 @@
         "twentyfive_seventyfive",
         "seventyfive_twentyfive"
       ],
-      "default": "full_width",
-      "required": true
+      "default": "full_width"
     }
   }
 }

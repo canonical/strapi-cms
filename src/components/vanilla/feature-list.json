@@ -16,8 +16,7 @@
     "items": {
       "type": "component",
       "repeatable": true,
-      "component": "shared.list-item",
-      "required": true
+      "component": "shared.list-item"
     },
     "columns": {
       "type": "enumeration",
@@ -26,8 +25,7 @@
         "two",
         "three"
       ],
-      "default": "one",
-      "required": true
+      "default": "one"
     },
     "is_divided": {
       "type": "boolean",
@@ -41,8 +39,7 @@
         "twentyfive_seventyfive",
         "seventyfive_twentyfive"
       ],
-      "default": "fifty_fifty",
-      "required": true
+      "default": "fifty_fifty"
     }
   }
 }

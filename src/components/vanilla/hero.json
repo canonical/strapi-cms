@@ -8,8 +8,7 @@
   "options": {},
   "attributes": {
     "title": {
-      "type": "string",
-      "required": true
+      "type": "string"
     },
     "subtitle": {
       "type": "text"
@@ -25,8 +24,7 @@
         "seventyfive_twentyfive",
         "stacked"
       ],
-      "default": "fifty_fifty",
-      "required": true
+      "default": "fifty_fifty"
     },
     "links": {
       "type": "component",
