@@ -1,0 +1,48 @@
+{
+  "kind": "collectionType",
+  "collectionName": "page_reviewers",
+  "info": {
+    "singularName": "page-reviewer",
+    "pluralName": "page-reviewers",
+    "displayName": "Page reviewer",
+    "description": "One person asked to review one page, and what they decided"
+  },
+  "options": {
+    "draftAndPublish": false,
+    "comment": "Written by the review routes; not intended to be edited by hand"
+  },
+  "pluginOptions": {
+    "content-manager": { "visible": false },
+    "content-type-builder": { "visible": false }
+  },
+  "attributes": {
+    "page_document_id": {
+      "type": "string",
+      "description": "The documentId of the page under review"
+    },
+    "reviewer_id": {
+      "type": "integer",
+      "description": "The admin user asked to review it"
+    },
+    "reviewer_name": { "type": "string" },
+    "reviewer_email": { "type": "string" },
+    "requested_by": { "type": "integer" },
+    "requested_by_name": { "type": "string" },
+    "requested_at": { "type": "datetime" },
+    "decision": {
+      "type": "enumeration",
+      "enum": ["pending", "approved", "rejected"],
+      "default": "pending"
+    },
+    "decided_at": { "type": "datetime" },
+    "note": {
+      "type": "text",
+      "description": "What they said when they decided"
+    },
+    "signature": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Fingerprint of the content they decided on, so an approval goes stale when the page changes"
+    }
+  }
+}

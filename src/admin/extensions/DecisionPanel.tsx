@@ -76,6 +76,32 @@ const STYLES = `
   }
 `;
 
+/**
+ * What a panel of reviewers has got to, counted rather than named.
+ *
+ * "2 of 3 approved" is the thing somebody opening the page wants to
+ * know; who is still owed is on the Pending approval tab, where there
+ * is room to say it.
+ */
+const PANEL_WORDING = (panel: {
+  approved: number;
+  requested: number;
+  rejected: number;
+  stale: number;
+}) => {
+  if (panel.rejected) {
+    return "Sent back by a reviewer.";
+  }
+
+  if (panel.stale) {
+    return "The page has changed since it was approved.";
+  }
+
+  return panel.approved === panel.requested
+    ? "Approved by everyone asked. This page can be published."
+    : `${panel.approved} of ${panel.requested} reviewers have approved.`;
+};
+
 /** What each state means, said in the editor's terms. */
 const WORDING: Record<string, string> = {
   unreviewed: "Waiting for a reviewer.",
@@ -85,8 +111,17 @@ const WORDING: Record<string, string> = {
 };
 
 const Decision = ({ documentId }: { documentId: string }) => {
-  const { state, review, canReview, blocked, busy, problem, decide } =
-    useReviewState(documentId);
+  const {
+    state,
+    review,
+    panel,
+    myDecision,
+    canReview,
+    blocked,
+    busy,
+    problem,
+    decide,
+  } = useReviewState(documentId);
 
   React.useEffect(() => {
     const styles = document.createElement("style");
@@ -99,7 +134,11 @@ const Decision = ({ documentId }: { documentId: string }) => {
   return (
     <div className={CLASS}>
       <p className={`${CLASS}__state`}>
-        <strong>{WORDING[state] ?? WORDING.unreviewed}</strong>
+        <strong>
+          {panel && !panel.empty
+            ? PANEL_WORDING(panel)
+            : WORDING[state] ?? WORDING.unreviewed}
+        </strong>
         {review.reviewed_by && state !== "unreviewed" ? (
           <span className={`${CLASS}__who`}>
             {review.reviewed_by}
@@ -118,11 +157,11 @@ const Decision = ({ documentId }: { documentId: string }) => {
             <button
               type="button"
               className={`${CLASS}__approve`}
-              disabled={busy || Boolean(blocked)}
+              disabled={busy || Boolean(blocked) || myDecision === "approved"}
               title={blocked ?? undefined}
               onClick={() => void decide("approve")}
             >
-              Approve
+              {myDecision === "approved" ? "You approved" : "Approve"}
             </button>
             <button
               type="button"
@@ -130,7 +169,7 @@ const Decision = ({ documentId }: { documentId: string }) => {
               disabled={busy}
               onClick={() => void decide("reject")}
             >
-              Send back
+              {myDecision === "rejected" ? "You sent it back" : "Send back"}
             </button>
           </div>
 

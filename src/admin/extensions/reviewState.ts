@@ -64,6 +64,30 @@ export type Review = {
   reviewed_at?: string;
 };
 
+export type Reviewer = {
+  id: number;
+  reviewer_id: number;
+  reviewer_name?: string;
+  reviewer_email?: string;
+  requested_by_name?: string;
+  decision: "pending" | "approved" | "rejected";
+  decided_at?: string;
+  signature?: string;
+};
+
+export type Panel = {
+  empty: boolean;
+  requested: number;
+  approved: number;
+  rejected: number;
+  pending: number;
+  stale: number;
+  state: "unreviewed" | "approved" | "stale" | "rejected";
+  reviewers: Reviewer[];
+};
+
+export type Person = { id: number; name: string; email: string };
+
 export type Change = {
   kind: "added" | "changed" | "removed";
   position: number | null;
@@ -79,6 +103,9 @@ export const useReviewState = (documentId: string | undefined) => {
   const [changes, setChanges] = React.useState<Change[]>([]);
   const [against, setAgainst] = React.useState("published");
   const [canReview, setCanReview] = React.useState(false);
+  const [canRequest, setCanRequest] = React.useState(false);
+  const [panel, setPanel] = React.useState<Panel | null>(null);
+  const [myDecision, setMyDecision] = React.useState<string | null>(null);
   const [blocked, setBlocked] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [problem, setProblem] = React.useState<string | null>(null);
@@ -98,6 +125,9 @@ export const useReviewState = (documentId: string | undefined) => {
       setChanges((data?.changes as Change[]) ?? []);
       setAgainst(String(data?.against ?? "published"));
       setCanReview(Boolean(data?.canReview));
+      setCanRequest(Boolean(data?.canRequest));
+      setPanel((data?.panel as Panel) ?? null);
+      setMyDecision((data?.myDecision as string | null) ?? null);
       setBlocked((data?.approvalBlock as string | null) ?? null);
       setProblem(null);
     } catch {
@@ -164,6 +194,28 @@ export const useReviewState = (documentId: string | undefined) => {
     [run, post, documentId]
   );
 
+  /** Look somebody up to ask them. Not a mutation, so it skips `run`. */
+  const findPeople = React.useCallback(
+    async (query: string): Promise<Person[]> => {
+      try {
+        const response = await get(
+          `/page-review/people/search?q=${encodeURIComponent(query)}`
+        );
+
+        return ((response?.data as { data?: Person[] })?.data ?? []) as Person[];
+      } catch {
+        return [];
+      }
+    },
+    [get]
+  );
+
+  const requestReviews = React.useCallback(
+    (userIds: number[]) =>
+      run(() => post(`/page-review/${documentId}/reviewers`, { userIds })),
+    [run, post, documentId]
+  );
+
   const setResolved = React.useCallback(
     (id: number, resolved: boolean) =>
       run(() => put(`/page-review/comments/${id}`, { resolved })),
@@ -177,11 +229,16 @@ export const useReviewState = (documentId: string | undefined) => {
     changes,
     against,
     canReview,
+    canRequest,
+    panel,
+    myDecision,
     blocked,
     busy,
     problem,
     load,
     decide,
+    findPeople,
+    requestReviews,
     addComment,
     setResolved,
   };

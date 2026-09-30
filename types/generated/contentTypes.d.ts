@@ -552,6 +552,61 @@ export interface ApiPageCommentPageComment extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiPageReviewerPageReviewer
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'page_reviewers';
+  info: {
+    description: 'One person asked to review one page, and what they decided';
+    displayName: 'Page reviewer';
+    pluralName: 'page-reviewers';
+    singularName: 'page-reviewer';
+  };
+  options: {
+    comment: 'Written by the review routes; not intended to be edited by hand';
+    draftAndPublish: false;
+  };
+  pluginOptions: {
+    'content-manager': {
+      visible: false;
+    };
+    'content-type-builder': {
+      visible: false;
+    };
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    decided_at: Schema.Attribute.DateTime;
+    decision: Schema.Attribute.Enumeration<
+      ['pending', 'approved', 'rejected']
+    > &
+      Schema.Attribute.DefaultTo<'pending'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::page-reviewer.page-reviewer'
+    > &
+      Schema.Attribute.Private;
+    note: Schema.Attribute.Text;
+    page_document_id: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    requested_at: Schema.Attribute.DateTime;
+    requested_by: Schema.Attribute.Integer;
+    requested_by_name: Schema.Attribute.String;
+    reviewer_email: Schema.Attribute.String;
+    reviewer_id: Schema.Attribute.Integer;
+    reviewer_name: Schema.Attribute.String;
+    signature: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 64;
+      }>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiPageVersionPageVersion extends Struct.CollectionTypeSchema {
   collectionName: 'page_versions';
   info: {
@@ -1254,6 +1309,7 @@ declare module '@strapi/strapi' {
       'api::bubble.bubble': ApiBubbleBubble;
       'api::group-grant.group-grant': ApiGroupGrantGroupGrant;
       'api::page-comment.page-comment': ApiPageCommentPageComment;
+      'api::page-reviewer.page-reviewer': ApiPageReviewerPageReviewer;
       'api::page-version.page-version': ApiPageVersionPageVersion;
       'api::page.page': ApiPagePage;
       'api::user-group.user-group': ApiUserGroupUserGroup;

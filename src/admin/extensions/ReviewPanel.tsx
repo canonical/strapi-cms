@@ -10,10 +10,13 @@ import {
 } from "./SectionEditor";
 import { DOCUMENT_SAVED_EVENT } from "./documentEvents";
 import {
+  Panel,
+  Person,
+  Reviewer,
   setReviewOpen,
-  useReviewState,
   type Change,
   type Comment,
+  useReviewState,
 } from "./reviewState";
 
 /**
@@ -202,11 +205,119 @@ const STYLES = `
     opacity: 0.7;
   }
 
+  .${CLASS}__panel {
+    border: 1px solid var(--cms-review-border);
+    border-radius: 4px;
+    margin-bottom: 1.6rem;
+    padding: 1.2rem;
+  }
+
+  .${CLASS}__panelHead {
+    align-items: baseline;
+    display: flex;
+    gap: 0.8rem;
+    justify-content: space-between;
+    margin-bottom: 0.8rem;
+  }
+
+  .${CLASS}__panelHead h3 {
+    font-size: 1.3rem;
+    margin: 0;
+  }
+
+  .${CLASS}__tally {
+    font-size: 1.2rem;
+    opacity: 0.7;
+  }
+
+  .${CLASS}__reviewer {
+    align-items: baseline;
+    border-top: 1px solid var(--cms-review-border);
+    display: flex;
+    gap: 0.8rem;
+    justify-content: space-between;
+    padding: 0.6rem 0;
+  }
+
+  .${CLASS}__reviewerName {
+    font-size: 1.2rem;
+  }
+
+  .${CLASS}__reviewerEmail {
+    display: block;
+    font-size: 1.1rem;
+    opacity: 0.6;
+  }
+
+  .${CLASS}__verdict {
+    flex: 0 0 auto;
+    font-size: 1.1rem;
+  }
+
+  .${CLASS}__verdict[data-decision="approved"] {
+    color: #0e8420;
+  }
+
+  .${CLASS}__verdict[data-decision="rejected"] {
+    color: #c7162b;
+  }
+
+  .${CLASS}__verdict[data-decision="stale"] {
+    color: #f99b11;
+  }
+
+  .${CLASS}__search {
+    margin-top: 0.8rem;
+    position: relative;
+  }
+
+  .${CLASS}__results {
+    border: 1px solid var(--cms-review-border);
+    border-radius: 4px;
+    list-style: none;
+    margin: 0.4rem 0 0;
+    max-height: 18rem;
+    overflow-y: auto;
+    padding: 0;
+  }
+
+  .${CLASS} .${CLASS}__results button {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    cursor: pointer;
+    display: block;
+    font-size: 1.2rem;
+    padding: 0.6rem 0.8rem;
+    text-align: left;
+    width: 100%;
+  }
+
+  .${CLASS} .${CLASS}__results button:hover {
+    background: rgba(128, 128, 128, 0.15);
+  }
+
+  .${CLASS} .${CLASS}__remove {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font-size: 1.1rem;
+    opacity: 0.6;
+    padding: 0;
+  }
+
+  .${CLASS} .${CLASS}__remove:hover {
+    opacity: 1;
+  }
+
   .${CLASS}__empty {
     font-size: 1.2rem;
     opacity: 0.7;
   }
 
+  .${CLASS} input,
   .${CLASS} select,
   .${CLASS} textarea {
     width: 100%;
@@ -218,6 +329,30 @@ const STYLES = `
     font: inherit;
     font-size: 1.2rem;
     resize: vertical;
+  }
+
+  /*
+   * Chrome paints its own control over a search field — the rounded
+   * inset box and the clear cross — and leaves the background white
+   * whatever the rule above says. This is what makes it take the
+   * styling.
+   */
+  .${CLASS} input[type="search"] {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+  }
+
+  .${CLASS} input::placeholder {
+    color: inherit;
+    opacity: 0.5;
+  }
+
+  .${CLASS} input:focus-visible,
+  .${CLASS} select:focus-visible,
+  .${CLASS} textarea:focus-visible {
+    outline: 2px solid var(--cms-review-accent);
+    outline-offset: 1px;
   }
 
   .${CLASS} button {
@@ -274,6 +409,179 @@ const sectionsOf = (values: Record<string, unknown> | undefined) => {
   });
 };
 
+/**
+ * Who has been asked, and a search to ask somebody else.
+ *
+ * Shown to whoever can edit the page — the owner, in the ticket's
+ * words. Reviewers see the same list read-only, because knowing who
+ * else is still owed is most of what you want to know when you are one
+ * of them.
+ *
+ * The search covers every active admin account rather than the bubble's
+ * reviewers: being named is what grants the right to approve this page,
+ * so limiting it to people who already hold a role would defeat the
+ * point of a panel.
+ */
+const Reviewers = ({
+  panel,
+  canRequest,
+  busy,
+  findPeople,
+  requestReviews,
+}: {
+  panel: Panel | null;
+  canRequest: boolean;
+  busy: boolean;
+  findPeople: (query: string) => Promise<Person[]>;
+  requestReviews: (userIds: number[]) => Promise<unknown>;
+}) => {
+  const [query, setQuery] = React.useState("");
+  const [results, setResults] = React.useState<Person[]>([]);
+
+  const requested = panel?.reviewers ?? [];
+  const ids = requested.map((row) => row.reviewer_id);
+
+  React.useEffect(() => {
+    if (!canRequest || query.trim().length < 2) {
+      setResults([]);
+      return;
+    }
+
+    // Typing is faster than the round trip; only the last one matters.
+    let live = true;
+    const timer = window.setTimeout(async () => {
+      const found = await findPeople(query.trim());
+
+      if (live) {
+        setResults(found.filter((person) => !ids.includes(person.id)));
+      }
+    }, 200);
+
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [query, canRequest, findPeople, ids.join(",")]);
+
+  const ask = async (person: Person) => {
+    setQuery("");
+    setResults([]);
+    await requestReviews([...ids, person.id]);
+  };
+
+  const drop = async (id: number) => {
+    const left = ids.filter((each) => each !== id);
+
+    // The endpoint refuses an empty panel, and it is right to: a page
+    // with nobody asked is a page nobody is waiting on.
+    if (left.length === 0) {
+      return;
+    }
+
+    await requestReviews(left);
+  };
+
+  /** What a reviewer's row says on the right. */
+  const verdict = (row: Reviewer) => {
+    if (row.decision === "approved") {
+      return panel && panel.stale > 0 && row.signature
+        ? { label: "approved earlier", kind: "stale" }
+        : { label: "approved", kind: "approved" };
+    }
+
+    return row.decision === "rejected"
+      ? { label: "sent back", kind: "rejected" }
+      : { label: "waiting", kind: "pending" };
+  };
+
+  return (
+    <div className={`${CLASS}__panel`}>
+      <div className={`${CLASS}__panelHead`}>
+        <h3>Reviewers</h3>
+        {requested.length ? (
+          <span className={`${CLASS}__tally`}>
+            {panel?.approved ?? 0} of {requested.length} approved
+          </span>
+        ) : null}
+      </div>
+
+      {requested.length ? (
+        requested.map((row) => {
+          const said = verdict(row);
+
+          return (
+            <div key={row.id} className={`${CLASS}__reviewer`}>
+              <span className={`${CLASS}__reviewerName`}>
+                {row.reviewer_name}
+                <span className={`${CLASS}__reviewerEmail`}>
+                  {row.reviewer_email}
+                </span>
+              </span>
+
+              <span
+                className={`${CLASS}__verdict`}
+                data-decision={said.kind}
+              >
+                {said.label}
+                {canRequest && requested.length > 1 ? (
+                  <>
+                    {" "}
+                    <button
+                      type="button"
+                      className={`${CLASS}__remove`}
+                      disabled={busy}
+                      title={`Stop asking ${row.reviewer_name}`}
+                      onClick={() => void drop(row.reviewer_id)}
+                    >
+                      ×
+                    </button>
+                  </>
+                ) : null}
+              </span>
+            </div>
+          );
+        })
+      ) : (
+        <p className={`${CLASS}__empty`}>
+          {canRequest
+            ? "Nobody has been asked yet. Search for a name or an email " +
+              "below; the page can be published once everyone you ask has " +
+              "approved it."
+            : "Nobody has been asked to review this page yet."}
+        </p>
+      )}
+
+      {canRequest ? (
+        <div className={`${CLASS}__search`}>
+          <input
+            type="search"
+            value={query}
+            disabled={busy}
+            placeholder="Add a reviewer by name or email"
+            aria-label="Add a reviewer by name or email"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+
+          {results.length ? (
+            <ul className={`${CLASS}__results`}>
+              {results.map((person) => (
+                <li key={person.id}>
+                  <button type="button" onClick={() => void ask(person)}>
+                    {person.name}
+                    <span className={`${CLASS}__reviewerEmail`}>
+                      {person.email}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
 const ReviewScreen = ({
   documentId,
   values,
@@ -296,9 +604,13 @@ const ReviewScreen = ({
     changes,
     against,
     canReview,
+    canRequest,
+    panel,
     busy,
     problem,
     addComment,
+    findPeople,
+    requestReviews,
     setResolved,
   } = useReviewState(documentId);
 
@@ -495,6 +807,14 @@ const ReviewScreen = ({
 
   return (
     <div className={CLASS}>
+      <Reviewers
+        panel={panel}
+        canRequest={canRequest}
+        busy={busy}
+        findPeople={findPeople}
+        requestReviews={requestReviews}
+      />
+
       {canReview ? (
         <div className={`${CLASS}__compose`}>
           <p className={`${CLASS}__hint`}>

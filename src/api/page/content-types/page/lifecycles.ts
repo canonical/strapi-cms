@@ -10,6 +10,7 @@ import {
   assertApproved,
   clearReviewOnPublish,
   deleteCommentsFor,
+  deleteReviewPanelFor,
 } from "../../../../review";
 import { deleteVersionsFor } from "../../../../versions";
 import { normaliseRoute, validateRoute } from "../../../../utils/route";
@@ -277,6 +278,7 @@ export default {
 
     // Neither of these cascades: both point at the page by documentId.
     await deleteCommentsFor(strapi, event.result?.documentId);
+    await deleteReviewPanelFor(strapi, event.result?.documentId);
     await deleteVersionsFor(strapi, event.result?.documentId);
   },
 };
