@@ -39,6 +39,16 @@ import {
  * rule.
  */
 
+import {
+  deleteReviewersFor,
+  findPeople,
+  isRequestedReviewer,
+  panelState,
+  recordDecision,
+  requestReviews,
+  reviewersFor,
+} from "./reviewers";
+
 const PAGE_UID = "api::page.page" as const;
 const COMMENT_UID = "api::page-comment.page-comment" as const;
 
@@ -142,6 +152,19 @@ export const reviewState = async (
   review: ReviewRow;
 }> => {
   const review = (await readReview(strapi, documentId)) ?? {};
+
+  // A named panel answers the question on its own: everybody asked has
+  // to have approved the page as it stands. The single review_status
+  // below is what a page without a panel still runs on.
+  const panel = await panelState(
+    strapi,
+    documentId,
+    await signatureOf(strapi, documentId)
+  );
+
+  if (!panel.empty) {
+    return { state: panel.state, review };
+  }
 
   if (review.review_status === "rejected") {
     return { state: "rejected", review };
@@ -414,7 +437,9 @@ const writeReviewState = async (
 const setReview = async (
   strapi: Core.Strapi,
   documentId: string,
-  status: "approved" | "rejected"
+  // "pending" is the panel's doing: somebody has decided, and the page
+  // is still waiting on the rest of them.
+  status: "approved" | "rejected" | "pending"
 ) => {
   const who = currentUser(strapi);
   const at = new Date();
@@ -508,6 +533,8 @@ export const settleExistingPages = async (strapi: Core.Strapi) => {
  * pick one of them. Nothing cascades from a plain column, so the
  * clearing up is done here.
  */
+export const deleteReviewPanelFor = deleteReviewersFor;
+
 export const deleteCommentsFor = async (
   strapi: Core.Strapi,
   documentId: string | undefined
@@ -559,9 +586,16 @@ export const clearReviewOnPublish = async (
     where: { page_document_id: documentId },
   });
 
-  if (gone?.count) {
+  // The panel goes with them. It approved the page that just went live,
+  // so leaving it standing would have the next round start with
+  // everybody's yes already in — and the page owner names the panel
+  // that suits the next change, which need not be the same people.
+  const panel = await deleteReviewersFor(strapi, documentId);
+
+  if (gone?.count || panel) {
     strapi.log.info(
-      `Cleared ${gone.count} review comments when ${documentId} was published`
+      `Cleared ${gone?.count ?? 0} review comments and ${panel} reviewer(s) ` +
+        `when ${documentId} was published`
     );
   }
 };
@@ -577,6 +611,26 @@ export const clearReviewOnPublish = async (
 export const registerReviewRoutes = (strapi: Core.Strapi) => {
   const canReview = (ctx: any) =>
     ctx.state?.userAbility?.can(REVIEW_ACTION, PAGE_UID);
+
+  /**
+   * Whether this person may act on this page's review.
+   *
+   * Either they hold review permission for the bubble, or they were
+   * named on this page's panel — which is the whole point of naming
+   * somebody who has no role in the bubble.
+   */
+  const mayReview = async (ctx: any, documentId: string) =>
+    Boolean(canReview(ctx)) ||
+    (await isRequestedReviewer(strapi, documentId, ctx.state?.user?.id));
+
+  /** Whether they may name the panel: the people who can edit the page. */
+  const mayRequest = (ctx: any) =>
+    Boolean(
+      ctx.state?.userAbility?.can(
+        "plugin::content-manager.explorer.update",
+        PAGE_UID
+      )
+    );
 
   const refuse = (ctx: any) =>
     ctx.forbidden(
@@ -607,7 +661,14 @@ export const registerReviewRoutes = (strapi: Core.Strapi) => {
             ctx.params.documentId
           );
 
-          const mayReview = Boolean(canReview(ctx));
+          const panel = await panelState(
+            strapi,
+            ctx.params.documentId,
+            await signatureOf(strapi, ctx.params.documentId)
+          );
+
+          const allowed = await mayReview(ctx, ctx.params.documentId);
+          const me = ctx.state?.user?.id;
 
           ctx.body = {
             data: {
@@ -615,9 +676,15 @@ export const registerReviewRoutes = (strapi: Core.Strapi) => {
               review,
               comments,
               ...diff,
-              canReview: mayReview,
+              panel,
+              // What this person is being asked for, if anything.
+              myDecision:
+                panel.reviewers.find((row) => row.reviewer_id === me)
+                  ?.decision ?? null,
+              canRequest: mayRequest(ctx),
+              canReview: allowed,
               // Null when they may approve; the reason when they may not.
-              approvalBlock: mayReview
+              approvalBlock: allowed
                 ? await approvalBlock(strapi, ctx, ctx.params.documentId)
                 : null,
             },
@@ -631,7 +698,7 @@ export const registerReviewRoutes = (strapi: Core.Strapi) => {
         method: "POST",
         path: "/:documentId/comments",
         handler: async (ctx: any) => {
-          if (!canReview(ctx)) {
+          if (!(await mayReview(ctx, ctx.params.documentId))) {
             return refuse(ctx);
           }
 
@@ -660,37 +727,126 @@ export const registerReviewRoutes = (strapi: Core.Strapi) => {
         config: { policies: ["admin::isAuthenticatedAdmin"] },
       },
       {
+        // Who can be asked. Matched on name or email, across everybody
+        // with an active admin account rather than one bubble's roles.
+        method: "GET",
+        path: "/people/search",
+        handler: async (ctx: any) => {
+          ctx.body = {
+            data: await findPeople(strapi, ctx.query?.q ?? ""),
+          };
+        },
+        config: { policies: ["admin::isAuthenticatedAdmin"] },
+      },
+      {
+        // Name the panel. Sending the list again with somebody added
+        // keeps the decisions already made by everybody still on it.
+        method: "POST",
+        path: "/:documentId/reviewers",
+        handler: async (ctx: any) => {
+          if (!mayRequest(ctx)) {
+            return ctx.forbidden(
+              "You need edit permission for this page to ask for a review."
+            );
+          }
+
+          const ids = (ctx.request.body?.userIds ?? []).map(Number);
+
+          if (!ids.length) {
+            return ctx.badRequest("Ask at least one person to review it.");
+          }
+
+          try {
+            const reviewers = await requestReviews(
+              strapi,
+              ctx.params.documentId,
+              ids,
+              {
+                id: ctx.state?.user?.id,
+                name: currentUser(strapi)?.name ?? "",
+              }
+            );
+
+            // Back to pending: a page with a fresh panel is waiting on
+            // it, whatever a previous single approval said.
+            await setReview(strapi, ctx.params.documentId, "pending");
+
+            ctx.body = { data: reviewers };
+          } catch (error) {
+            ctx.badRequest((error as Error).message);
+          }
+        },
+        config: { policies: ["admin::isAuthenticatedAdmin"] },
+      },
+      {
+        method: "GET",
+        path: "/:documentId/reviewers",
+        handler: async (ctx: any) => {
+          ctx.body = {
+            data: await reviewersFor(strapi, ctx.params.documentId),
+          };
+        },
+        config: { policies: ["admin::isAuthenticatedAdmin"] },
+      },
+      {
         method: "POST",
         path: "/:documentId/:decision",
         handler: async (ctx: any) => {
-          if (!canReview(ctx)) {
+          const { documentId, decision } = ctx.params;
+
+          if (!(await mayReview(ctx, documentId))) {
             return refuse(ctx);
           }
-
-          const { decision } = ctx.params;
 
           if (!["approve", "reject"].includes(decision)) {
             return ctx.badRequest("Decide to approve or reject.");
           }
 
           if (decision === "approve") {
-            const blocked = await approvalBlock(
-              strapi,
-              ctx,
-              ctx.params.documentId
-            );
+            const blocked = await approvalBlock(strapi, ctx, documentId);
 
             if (blocked) {
               return ctx.forbidden(blocked);
             }
           }
 
+          const verdict = decision === "approve" ? "approved" : "rejected";
+          const signature = await signatureOf(strapi, documentId);
+
+          // On a panel, a decision is this person's own. The page's
+          // single review_status is written from where the panel as a
+          // whole has got to, so the rest of the CMS — the publish
+          // gate, the status on the card — reads one thing.
+          const mine = await recordDecision(
+            strapi,
+            documentId,
+            ctx.state?.user?.id,
+            verdict,
+            signature,
+            ctx.request.body?.note
+          );
+
+          if (mine) {
+            const panel = await panelState(strapi, documentId, signature);
+
+            ctx.body = {
+              data: await setReview(
+                strapi,
+                documentId,
+                panel.state === "approved"
+                  ? "approved"
+                  : panel.state === "rejected"
+                    ? "rejected"
+                    : "pending"
+              ),
+              panel,
+            };
+
+            return;
+          }
+
           ctx.body = {
-            data: await setReview(
-              strapi,
-              ctx.params.documentId,
-              decision === "approve" ? "approved" : "rejected"
-            ),
+            data: await setReview(strapi, documentId, verdict),
           };
         },
         config: { policies: ["admin::isAuthenticatedAdmin"] },
