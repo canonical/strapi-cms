@@ -478,6 +478,45 @@ export interface ApiBubbleBubble extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiGroupGrantGroupGrant extends Struct.CollectionTypeSchema {
+  collectionName: 'group_grants';
+  info: {
+    description: 'Bookkeeping: one row per role this module put on a person, so it can take back exactly what it gave and nothing else';
+    displayName: 'Group grant';
+    pluralName: 'group-grants';
+    singularName: 'group-grant';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  pluginOptions: {
+    'content-manager': {
+      visible: false;
+    };
+    'content-type-builder': {
+      visible: false;
+    };
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    group_slug: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::group-grant.group-grant'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    role_id: Schema.Attribute.Integer;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    user_id: Schema.Attribute.Integer;
+  };
+}
+
 export interface ApiPageCommentPageComment extends Struct.CollectionTypeSchema {
   collectionName: 'page_comments';
   info: {
@@ -661,6 +700,40 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
     theme: Schema.Attribute.Enumeration<['default', 'paper', 'dark']> &
       Schema.Attribute.DefaultTo<'default'>;
     title: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiUserGroupUserGroup extends Struct.CollectionTypeSchema {
+  collectionName: 'user_groups';
+  info: {
+    description: 'A set of people who should all hold the same roles';
+    displayName: 'User group';
+    pluralName: 'user-groups';
+    singularName: 'user-group';
+  };
+  options: {
+    comment: 'Everyone in the group is given every role the group carries. Roles ticked on a person by hand are left alone.';
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    description: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::user-group.user-group'
+    > &
+      Schema.Attribute.Private;
+    members: Schema.Attribute.Relation<'oneToMany', 'admin::user'>;
+    name: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    roles: Schema.Attribute.Relation<'oneToMany', 'admin::role'>;
+    slug: Schema.Attribute.String & Schema.Attribute.Unique;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -1179,9 +1252,11 @@ declare module '@strapi/strapi' {
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
       'api::bubble.bubble': ApiBubbleBubble;
+      'api::group-grant.group-grant': ApiGroupGrantGroupGrant;
       'api::page-comment.page-comment': ApiPageCommentPageComment;
       'api::page-version.page-version': ApiPageVersionPageVersion;
       'api::page.page': ApiPagePage;
+      'api::user-group.user-group': ApiUserGroupUserGroup;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
       'plugin::i18n.locale': PluginI18NLocale;
