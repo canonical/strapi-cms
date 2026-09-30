@@ -5,6 +5,7 @@ import {
   registerBubbleCondition,
   syncBubbleRoles,
 } from "./bubbles";
+import { syncGroupGrants } from "./groups";
 import { registerScheduledPublishing } from "./publishing";
 import { hideInternalFields } from "./layout";
 import {
@@ -224,6 +225,11 @@ export default {
         `Could not sync the bubble roles: ${(error as Error).message}`
       );
     }
+
+    // After the bubble roles, which is what most groups hand out: a
+    // group pointing at a role that does not exist yet would grant
+    // nothing, and only get picked up on the boot after.
+    await syncGroupGrants(strapi);
 
     registerVersionRoutes(strapi);
     registerSsoRoutes(strapi);

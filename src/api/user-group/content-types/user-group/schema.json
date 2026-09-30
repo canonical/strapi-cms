@@ -1,0 +1,43 @@
+{
+  "kind": "collectionType",
+  "collectionName": "user_groups",
+  "info": {
+    "singularName": "user-group",
+    "pluralName": "user-groups",
+    "displayName": "User group",
+    "description": "A set of people who should all hold the same roles"
+  },
+  "options": {
+    "draftAndPublish": false,
+    "comment": "Everyone in the group is given every role the group carries. Roles ticked on a person by hand are left alone."
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "description": "How the group is spoken about, e.g. \"Ubuntu Pro editors\""
+    },
+    "slug": {
+      "type": "string",
+      "unique": true,
+      "regex": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Identifies the group in the grant ledger, e.g. \"pro-editors\""
+    },
+    "description": {
+      "type": "text",
+      "description": "What this group is for, and who should be in it"
+    },
+    "roles": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "admin::role",
+      "description": "Every role here is given to every member"
+    },
+    "members": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "admin::user",
+      "description": "Who is in the group"
+    }
+  }
+}

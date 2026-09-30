@@ -1,0 +1,22 @@
+{
+  "kind": "collectionType",
+  "collectionName": "group_grants",
+  "info": {
+    "singularName": "group-grant",
+    "pluralName": "group-grants",
+    "displayName": "Group grant",
+    "description": "Bookkeeping: one row per role this module put on a person, so it can take back exactly what it gave and nothing else"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {
+    "content-manager": { "visible": false },
+    "content-type-builder": { "visible": false }
+  },
+  "attributes": {
+    "user_id": { "type": "integer" },
+    "role_id": { "type": "integer" },
+    "group_slug": { "type": "string" }
+  }
+}
