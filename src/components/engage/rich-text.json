@@ -1,0 +1,12 @@
+{
+  "collectionName": "components_engage_rich_texts",
+  "info": {
+    "displayName": "Text",
+    "description": "Headings, paragraphs, links and lists — the prose of the page",
+    "icon": "align-left"
+  },
+  "options": {},
+  "attributes": {
+    "content": { "type": "richtext" }
+  }
+}

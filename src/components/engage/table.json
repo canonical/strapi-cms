@@ -1,0 +1,16 @@
+{
+  "collectionName": "components_engage_tables",
+  "info": {
+    "displayName": "Table",
+    "description": "A plain table. The first row becomes the header.",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "headers": { "type": "json", "description": "Column headings, as a list" },
+    "rows": {
+      "type": "json",
+      "description": "The body, as a list of rows, each a list of cells"
+    }
+  }
+}

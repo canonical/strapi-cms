@@ -50,6 +50,17 @@ const SPINNER_STYLES = `
   }
 `;
 
+const PAGE_UID = "api::page.page";
+
+/**
+ * The types that have somewhere to preview to.
+ *
+ * Both are served by the website at an address of their own — a page by
+ * its route, an engage page by its path — which is what the preview
+ * handler in config/admin.ts turns into a URL.
+ */
+const PREVIEWABLE = [PAGE_UID, "api::engage-page.engage-page"];
+
 const DOCKED_CLASS = "cms-preview-docked";
 const CARD_ROW_CLASS = "cms-card-row";
 const DOCK_STORAGE_KEY = "cms-preview-docked";
@@ -943,7 +954,13 @@ const LivePreview = () => {
   const previewCardSlot = usePreviewCardSlot();
 
   const [frameUrl, setFrameUrl] = React.useState<string | null>(null);
-  const buildDraftUrl = useDraftPreviewUrl(url, formValues);
+  // Unsaved edits are rendered by POSTing the form to /_cms/preview,
+  // which builds a page from them. That endpoint only knows pages, so
+  // an engage page previews what is saved rather than what is typed.
+  const buildDraftUrl = useDraftPreviewUrl(
+    url,
+    model === PAGE_UID ? formValues : undefined
+  );
 
   const {
     pending,
@@ -1025,7 +1042,7 @@ const LivePreview = () => {
 
     return () => style.remove();
   }, []);
-  const canDock = Boolean(url) && model === "api::page.page";
+  const canDock = Boolean(url) && PREVIEWABLE.includes(model);
 
   const isShowingDock = isDocked && canDock;
 
@@ -1045,7 +1062,7 @@ const LivePreview = () => {
     });
   };
 
-  if (model !== "api::page.page") {
+  if (!PREVIEWABLE.includes(model)) {
     return null;
   }
 

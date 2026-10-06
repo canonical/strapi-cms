@@ -39,6 +39,9 @@ import {
 const CLASS = "cms-review";
 const TAB_LABEL = "Pending approval";
 const HIGHLIGHT_MESSAGE = "cmsHighlight";
+
+/** How long a pointer has to rest on a row before the preview moves. */
+const HOVER_SCROLL_DELAY = 250;
 const REVIEW_MODE_MESSAGE = "cmsReviewMode";
 const SECTION_PICKED_MESSAGE = "cmsSectionPicked";
 const CHANGED_MESSAGE = "cmsChanged";
@@ -673,8 +676,36 @@ const ReviewScreen = ({
   const highlight = (index: number | null, scroll = false) =>
     tell({ type: HIGHLIGHT_MESSAGE, index, scroll });
 
+  /**
+   * Hovering a row outlines its section and brings it into view.
+   *
+   * The outline is immediate and the scroll is not. Sweeping a pointer
+   * down a list of changes crosses every row on the way to the one you
+   * want, and scrolling on each would throw the page around; waiting a
+   * moment means only the row you settle on moves it.
+   */
+  const hoverTimer = React.useRef<number>();
+
+  const hover = (index: number | null) => {
+    highlight(index);
+
+    window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(
+      () => highlight(index, true),
+      HOVER_SCROLL_DELAY
+    );
+  };
+
   /** Leaving a row goes back to whatever was pinned, not to nothing. */
-  const unhighlight = () => highlight(pinned);
+  const unhighlight = () => {
+    window.clearTimeout(hoverTimer.current);
+    highlight(pinned);
+  };
+
+  React.useEffect(
+    () => () => window.clearTimeout(hoverTimer.current),
+    []
+  );
 
   /** Clicking a change takes you to it and leaves it outlined. */
   const goToChange = (at: number | null) => {
@@ -831,7 +862,7 @@ const ReviewScreen = ({
               aria-label="Which part of the page"
               onChange={(event) => setSection(event.target.value)}
               onMouseEnter={() =>
-                highlight(section === "" ? null : Number(section))
+                hover(section === "" ? null : Number(section))
               }
               onMouseLeave={unhighlight}
             >
@@ -880,7 +911,7 @@ const ReviewScreen = ({
                 className={`${CLASS}__change`}
                 data-kind={change.kind}
                 data-position={change.position ?? undefined}
-                onMouseEnter={() => highlight(change.position)}
+                onMouseEnter={() => hover(change.position)}
                 onMouseLeave={unhighlight}
               >
                 <span className={`${CLASS}__kind`}>{change.kind}</span>
@@ -929,7 +960,7 @@ const ReviewScreen = ({
               key={comment.id}
               className={`${CLASS}__comment`}
               data-resolved={String(Boolean(comment.resolved))}
-              onMouseEnter={() => highlight(comment.section_index)}
+              onMouseEnter={() => hover(comment.section_index)}
               onMouseLeave={unhighlight}
             >
               <span className={`${CLASS}__where`}>

@@ -1,0 +1,20 @@
+{
+  "collectionName": "components_forms_options",
+  "info": {
+    "displayName": "Form option",
+    "description": "One choice inside a checkbox group or a select",
+    "icon": "bulletList"
+  },
+  "options": {},
+  "attributes": {
+    "label": { "type": "string", "description": "What the person reads" },
+    "value": {
+      "type": "string",
+      "description": "What Marketo receives. Defaults to the label when left empty."
+    },
+    "option_id": {
+      "type": "string",
+      "description": "The input's id, e.g. \"24-04\""
+    }
+  }
+}

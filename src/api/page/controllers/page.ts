@@ -51,7 +51,24 @@ export default factories.createCoreController(UID, ({ strapi }) => ({
       return ctx.notFound(`No page is published at ${route}`);
     }
 
-    const sanitised = await (this as any).sanitizeOutput(page, ctx);
+    // Sanitised without `ctx`, and so without its auth, on purpose.
+    //
+    // `sanitizeOutput(page, ctx)` hands `ctx.state.auth` to
+    // `removeRestrictedRelations`, which drops every populated relation
+    // whose target the caller can `find`. This route is `auth: false`, so
+    // there is no strategy behind that auth and the check throws for
+    // every target — the relation a `vanilla.contact-form` section holds
+    // came back as `null` and the form silently did not render. Granting
+    // the anonymous role read access cannot fix it either: with no
+    // strategy the role is never consulted.
+    //
+    // Dropping the auth keeps the private-field and non-writable rules
+    // and skips only that visitor, which is the right trade for a route
+    // whose whole purpose is to hand the website a page to render.
+    const sanitised = await strapi.contentAPI.sanitize.output(
+      page,
+      strapi.contentType(UID)
+    );
 
     return (this as any).transformResponse(sanitised);
   },

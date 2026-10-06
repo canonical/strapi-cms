@@ -1,0 +1,39 @@
+{
+  "collectionName": "components_vanilla_contact_forms",
+  "info": {
+    "displayName": "Contact form",
+    "description": "A Marketo contact form from the Contact form collection, placed on the page",
+    "icon": "envelop"
+  },
+  "options": {},
+  "attributes": {
+    "form": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::contact-form.contact-form",
+      "description": "Which form to show. Its fields and Marketo settings come from the form itself."
+    },
+    "title_override": {
+      "type": "string",
+      "description": "Use a different heading here, leaving the form's own title alone everywhere else"
+    },
+    "intro_override": {
+      "type": "text",
+      "description": "Use different introductory text here"
+    },
+    "anchor": {
+      "type": "string",
+      "description": "Optional id, so the form can be linked to with #anchor"
+    },
+    "display": {
+      "type": "enumeration",
+      "enum": [
+        "as the form says",
+        "inline",
+        "modal"
+      ],
+      "default": "as the form says",
+      "description": "Whether the form sits on the page or behind a button. A modal needs a link on the page with \"opens modal\" ticked, or nothing can open it."
+    }
+  }
+}

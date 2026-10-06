@@ -1,0 +1,57 @@
+{
+  "collectionName": "components_forms_fields",
+  "info": {
+    "displayName": "Form field",
+    "description": "One input in a fieldset",
+    "icon": "cursor"
+  },
+  "options": {},
+  "attributes": {
+    "type": {
+      "type": "enumeration",
+      "enum": [
+        "text",
+        "email",
+        "tel",
+        "long-text",
+        "radio",
+        "checkbox",
+        "select",
+        "checkbox-group"
+      ],
+      "default": "checkbox",
+      "description": "checkbox-group is the titled block of checkboxes a 'checkbox visibility' fieldset is built from"
+    },
+    "label": { "type": "string" },
+    "value": {
+      "type": "string",
+      "description": "What Marketo receives for this answer. Defaults to the label."
+    },
+    "field_id": {
+      "type": "string",
+      "description": "The input's id and name. Derived from the label when left empty."
+    },
+    "field_title": {
+      "type": "string",
+      "description": "Heading above a checkbox group, e.g. \"LTS within standard support\""
+    },
+    "placeholder": { "type": "string" },
+    "is_required": { "type": "boolean", "default": false },
+    "is_selected": {
+      "type": "boolean",
+      "default": false,
+      "description": "Ticked or chosen when the form loads"
+    },
+    "has_textarea": {
+      "type": "boolean",
+      "default": false,
+      "description": "Reveals a free-text box when this answer is chosen"
+    },
+    "options": {
+      "type": "component",
+      "repeatable": true,
+      "component": "forms.option",
+      "description": "For a checkbox group or a select"
+    }
+  }
+}

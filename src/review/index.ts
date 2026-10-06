@@ -41,8 +41,10 @@ import {
 
 import {
   deleteReviewersFor,
+  ensureOwnerRequest,
   findPeople,
-  isRequestedReviewer,
+  findRoles,
+  mayAnswer,
   panelState,
   recordDecision,
   requestReviews,
@@ -76,6 +78,11 @@ const NOT_CONTENT = [
   // it in counted the same fact twice, so putting the copy back in step
   // with its relation read as an edit and lost the page its approval.
   "bubble_slug",
+  // Who owns the page is about its handing, not its content. Changing
+  // it must not send an approved page back for review: handing a page
+  // to somebody else is exactly the moment you do not want to also
+  // invalidate the sign-off it already has.
+  "owner",
 ];
 
 const signatureOf = (strapi: Core.Strapi, documentId: string) =>
@@ -348,6 +355,46 @@ export const approvalBlock = async (
 };
 
 /**
+ * Ask the page's owner to look at it, because it has just changed.
+ *
+ * Wrapped here rather than called straight from the lifecycle because
+ * the content fingerprint lives in this module: the request is about a
+ * particular version of the page, and a decision already made about
+ * that same version is not reopened.
+ */
+export const requestOwnerReviewFor = async (
+  strapi: Core.Strapi,
+  documentId: string | undefined
+) => {
+  if (!documentId) {
+    return;
+  }
+
+  try {
+    const outcome = await ensureOwnerRequest(
+      strapi,
+      documentId,
+      await signatureOf(strapi, documentId),
+      currentUser(strapi) ?? undefined
+    );
+
+    if (outcome === "asked" || outcome === "reopened") {
+      strapi.log.info(
+        `Asked the owner of ${documentId} to review it (${outcome})`
+      );
+    }
+  } catch (error) {
+    // Never fail a save over this. The gate still refuses to publish
+    // without the owner, so the worst case is that the request shows up
+    // on the next write rather than this one.
+    strapi.log.error(
+      `Could not ask the owner of ${documentId} for a review: ` +
+        (error as Error).message
+    );
+  }
+};
+
+/**
  * Refuse to publish a page whose current content nobody has approved.
  *
  * Called from the page lifecycle, which sees both halves of a publish:
@@ -378,12 +425,39 @@ export const assertApproved = async (
   const { errors } = require("@strapi/utils");
   const page = row.route ?? "This page";
 
+  const panel = await panelState(
+    strapi,
+    documentId,
+    await signatureOf(strapi, documentId)
+  );
+
+  const outstanding: string[] = [];
+
+  if (panel.requested > panel.approved) {
+    outstanding.push(
+      `${panel.requested - panel.approved} of ${panel.requested} ` +
+        `reviewers have not approved it`
+    );
+  }
+
+  if (panel.ownerRequired && !panel.ownerApproved) {
+    outstanding.push(
+      `an owner of its bubble has not approved it` +
+        (panel.ownerNames.length
+          ? ` (${panel.ownerNames.slice(0, 3).join(", ")})`
+          : "")
+    );
+  }
+
   throw new errors.ApplicationError(
     state === "stale"
-      ? `${page} has changed since it was approved. A reviewer for its ` +
-        `bubble needs to look at it again before it can be published.`
-      : `${page} has not been approved yet. A reviewer for its bubble ` +
-        `needs to approve it before it can be published.`,
+      ? `${page} has changed since it was approved. Everyone who ` +
+        `approved it needs to look at it again before it can be ` +
+        `published.`
+      : outstanding.length
+        ? `${page} cannot be published yet: ${outstanding.join(", and ")}.`
+        : `${page} has not been approved yet. A reviewer for its bubble ` +
+          `needs to approve it before it can be published.`,
     { review_status: state }
   );
 };
@@ -621,7 +695,7 @@ export const registerReviewRoutes = (strapi: Core.Strapi) => {
    */
   const mayReview = async (ctx: any, documentId: string) =>
     Boolean(canReview(ctx)) ||
-    (await isRequestedReviewer(strapi, documentId, ctx.state?.user?.id));
+    (await mayAnswer(strapi, documentId, ctx.state?.user));
 
   /** Whether they may name the panel: the people who can edit the page. */
   const mayRequest = (ctx: any) =>
@@ -677,6 +751,8 @@ export const registerReviewRoutes = (strapi: Core.Strapi) => {
               comments,
               ...diff,
               panel,
+              // The fingerprint the approvals are measured against.
+              signature: await signatureOf(strapi, ctx.params.documentId),
               // What this person is being asked for, if anything.
               myDecision:
                 panel.reviewers.find((row) => row.reviewer_id === me)
@@ -739,6 +815,16 @@ export const registerReviewRoutes = (strapi: Core.Strapi) => {
         config: { policies: ["admin::isAuthenticatedAdmin"] },
       },
       {
+        // Roles that can be asked. A role is satisfied by any one of
+        // its holders, so the count comes back with it.
+        method: "GET",
+        path: "/roles/search",
+        handler: async (ctx: any) => {
+          ctx.body = { data: await findRoles(strapi, ctx.query?.q ?? "") };
+        },
+        config: { policies: ["admin::isAuthenticatedAdmin"] },
+      },
+      {
         // Name the panel. Sending the list again with somebody added
         // keeps the decisions already made by everybody still on it.
         method: "POST",
@@ -750,17 +836,20 @@ export const registerReviewRoutes = (strapi: Core.Strapi) => {
             );
           }
 
-          const ids = (ctx.request.body?.userIds ?? []).map(Number);
+          const userIds = (ctx.request.body?.userIds ?? []).map(Number);
+          const roleIds = (ctx.request.body?.roleIds ?? []).map(Number);
 
-          if (!ids.length) {
-            return ctx.badRequest("Ask at least one person to review it.");
+          if (!userIds.length && !roleIds.length) {
+            return ctx.badRequest(
+              "Ask at least one person or role to review it."
+            );
           }
 
           try {
             const reviewers = await requestReviews(
               strapi,
               ctx.params.documentId,
-              ids,
+              { userIds, roleIds },
               {
                 id: ctx.state?.user?.id,
                 name: currentUser(strapi)?.name ?? "",
@@ -820,9 +909,10 @@ export const registerReviewRoutes = (strapi: Core.Strapi) => {
           const mine = await recordDecision(
             strapi,
             documentId,
-            ctx.state?.user?.id,
+            ctx.state?.user,
             verdict,
             signature,
+            currentUser(strapi)?.name ?? "",
             ctx.request.body?.note
           );
 

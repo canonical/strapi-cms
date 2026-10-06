@@ -1,0 +1,13 @@
+{
+  "collectionName": "components_engage_highlights",
+  "info": {
+    "displayName": "Highlights",
+    "description": "A row of ticked points, with an optional small-caps title",
+    "icon": "bulletList"
+  },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string" },
+    "items": { "type": "json", "description": "The points, as a list of strings" }
+  }
+}

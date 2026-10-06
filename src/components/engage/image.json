@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_engage_images",
+  "info": {
+    "displayName": "Image",
+    "description": "A picture with an optional caption",
+    "icon": "picture"
+  },
+  "options": {},
+  "attributes": {
+    "url": { "type": "string" },
+    "alt": { "type": "string" },
+    "caption": { "type": "string" },
+    "is_cover": {
+      "type": "boolean",
+      "default": true,
+      "description": "Crops to fill its container rather than fitting inside it"
+    }
+  }
+}

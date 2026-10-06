@@ -5,7 +5,7 @@
     "singularName": "page-reviewer",
     "pluralName": "page-reviewers",
     "displayName": "Page reviewer",
-    "description": "One person asked to review one page, and what they decided"
+    "description": "One thing a page's publication waits on: a named person, a role, or the bubble's owners"
   },
   "options": {
     "draftAndPublish": false,
@@ -20,12 +20,24 @@
       "type": "string",
       "description": "The documentId of the page under review"
     },
+    "reviewer_kind": {
+      "type": "enumeration",
+      "enum": ["user", "role", "owner"],
+      "default": "user",
+      "description": "A named person, anyone holding a role, or the bubble's owners. A role is satisfied by any one of its holders."
+    },
     "reviewer_id": {
       "type": "integer",
-      "description": "The admin user asked to review it"
+      "description": "The admin user asked, when this is a person"
     },
     "reviewer_name": { "type": "string" },
     "reviewer_email": { "type": "string" },
+    "role_id": {
+      "type": "integer",
+      "description": "The admin role asked, when this is a role"
+    },
+    "role_code": { "type": "string" },
+    "role_name": { "type": "string" },
     "requested_by": { "type": "integer" },
     "requested_by_name": { "type": "string" },
     "requested_at": { "type": "datetime" },
@@ -34,6 +46,11 @@
       "enum": ["pending", "approved", "rejected"],
       "default": "pending"
     },
+    "decided_by": {
+      "type": "integer",
+      "description": "Who actually decided it. Not the same as reviewer_id for a role or an owner, where any holder may answer."
+    },
+    "decided_by_name": { "type": "string" },
     "decided_at": { "type": "datetime" },
     "note": {
       "type": "text",

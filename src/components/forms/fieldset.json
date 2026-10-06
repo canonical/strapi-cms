@@ -1,0 +1,40 @@
+{
+  "collectionName": "components_forms_fieldsets",
+  "info": {
+    "displayName": "Form fieldset",
+    "description": "A titled group of fields, rendered as one row of the form",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "description": "The question, shown beside the inputs"
+    },
+    "fieldset_id": {
+      "type": "string",
+      "description": "Slugged from the title when left empty. \"about-you\" is special: it renders the standard name, email, company, job title and country block."
+    },
+    "input_name": {
+      "type": "string",
+      "description": "The Marketo field every input in this set posts to. Defaults to the fieldset id."
+    },
+    "input_type": {
+      "type": "enumeration",
+      "enum": ["none", "checkbox", "radio", "checkbox-visibility"],
+      "default": "none",
+      "description": "How the set behaves. checkbox-visibility is the one whose groups show and hide as boxes are ticked."
+    },
+    "is_required": { "type": "boolean", "default": false },
+    "no_comments_from_lead": {
+      "type": "boolean",
+      "default": false,
+      "description": "Keeps these answers out of the free-text summary Marketo receives"
+    },
+    "fields": {
+      "type": "component",
+      "repeatable": true,
+      "component": "forms.field"
+    }
+  }
+}

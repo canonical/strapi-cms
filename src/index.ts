@@ -7,17 +7,23 @@ import {
 } from "./bubbles";
 import { syncGroupGrants } from "./groups";
 import { registerScheduledPublishing } from "./publishing";
-import { hideInternalFields } from "./layout";
+import {
+  hideInternalFields,
+  placeEngageSections,
+  placeOwnerWithSettings,
+  registerOwnerLabels,
+} from "./layout";
 import {
   registerReviewAction,
   registerReviewRoutes,
   settleExistingPages,
 } from "./review";
+import { settleReviewerKinds } from "./review/reviewers";
 import { SEED_BUBBLES } from "./seed/bubbles";
 import { CONFIDENTIAL_COMPUTING_PAGES } from "./seed/confidential-computing";
 import { MLOPS_PAGES } from "./seed/mlops";
 import { OBSERVABILITY_PAGES } from "./seed/observability";
-import { settleBubbleSites } from "./sites";
+import { settleBubbleSites, settleFormSites } from "./sites";
 import { registerSignupRoutes } from "./signup";
 import {
   currentVersionIndex,
@@ -218,6 +224,7 @@ export default {
       // One admin role per bubble, so a fresh checkout and any bubble
       // added while the server was down are both usable immediately.
       await settleBubbleSites(strapi);
+      await settleFormSites(strapi);
       await syncBubbleRoles(strapi);
       await reconcileAllBubbleSlugs(strapi);
     } catch (error) {
@@ -240,6 +247,7 @@ export default {
       // One-off: pages that predate the gate would otherwise be stuck
       // unpublishable, because null is not 'approved'.
       await settleExistingPages(strapi);
+      await settleReviewerKinds(strapi);
     } catch (error) {
       strapi.log.error(
         `Could not settle the review status of existing pages: ` +
@@ -251,6 +259,9 @@ export default {
       // The schema says these fields are bookkeeping; the stored edit
       // layout does not agree until it is told.
       await hideInternalFields(strapi);
+      await placeOwnerWithSettings(strapi);
+      await placeEngageSections(strapi);
+      registerOwnerLabels(strapi);
     } catch (error) {
       strapi.log.error(
         `Could not tidy the page edit form: ${(error as Error).message}`

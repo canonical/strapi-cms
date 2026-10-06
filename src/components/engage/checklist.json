@@ -1,0 +1,13 @@
+{
+  "collectionName": "components_engage_checklists",
+  "info": {
+    "displayName": "Checklist",
+    "description": "A divided list of ticked items",
+    "icon": "check",
+    "comment": "Rendered as p-list--divided with is-ticked items"
+  },
+  "options": {},
+  "attributes": {
+    "items": { "type": "json", "description": "The items, as a list of strings" }
+  }
+}

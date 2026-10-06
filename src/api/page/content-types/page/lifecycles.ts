@@ -9,6 +9,7 @@ import { DEFAULT_SITE, isSite, siteUrl, type Site } from "../../../../sites";
 import {
   assertApproved,
   clearReviewOnPublish,
+  requestOwnerReviewFor,
   deleteCommentsFor,
   deleteReviewPanelFor,
 } from "../../../../review";
@@ -201,6 +202,189 @@ const applyBubbleFromRoute = async (data: any, route: string) => {
   data.bubble_slug = owner ? owner.slug : null;
 };
 
+/** Strapi's code for the role that holds everything. */
+const SUPER_ADMIN = "strapi-super-admin";
+
+/**
+ * A page's owner is a Super Admin's to set.
+ *
+ * Ownership decides whose approval a change needs, so anyone who could
+ * reassign it could hand the page to themselves and sign off their own
+ * work. That is the one thing the review exists to prevent, which is
+ * why this is checked here rather than left to a permission on the
+ * field: the lifecycle sees the REST API and any script too, not just
+ * the form.
+ *
+ * Writes with no signed-in user behind them — seeding, migrations, the
+ * scheduler — are left alone. They are not somebody escalating.
+ */
+/**
+ * Whether a write actually moves the owner, and where to.
+ *
+ * The content manager posts back every field it rendered, and an
+ * untouched relation arrives as `{connect: [], disconnect: []}`. The
+ * first version of this guard read that as "set to nobody", compared it
+ * against the owner on record, saw a difference and refused — so saving
+ * any other field on the page failed for everybody but a Super Admin.
+ *
+ * So the question is asked of the payload rather than inferred from a
+ * comparison: an empty connect and an empty disconnect is the form
+ * handing back what it was given, and nothing to check.
+ */
+const ownerChange = (
+  value: unknown
+): { touched: boolean; target: number | null } => {
+  if (value === undefined) {
+    return { touched: false, target: null };
+  }
+
+  if (value === null) {
+    return { touched: true, target: null };
+  }
+
+  if (typeof value === "number" || typeof value === "string") {
+    return { touched: true, target: Number(value) || null };
+  }
+
+  if (Array.isArray(value)) {
+    return { touched: true, target: value.length ? ownerIdOf(value[0]) : null };
+  }
+
+  if (typeof value === "object") {
+    const payload = value as Record<string, any>;
+
+    if ("set" in payload) {
+      const set = payload.set ?? [];
+
+      return {
+        touched: true,
+        target: Array.isArray(set) && set.length ? ownerIdOf(set[0]) : null,
+      };
+    }
+
+    const connect = payload.connect;
+    const disconnect = payload.disconnect;
+
+    if (Array.isArray(connect) && connect.length) {
+      return { touched: true, target: ownerIdOf(connect[0]) };
+    }
+
+    if (Array.isArray(disconnect) && disconnect.length) {
+      return { touched: true, target: null };
+    }
+
+    if (Array.isArray(connect) || Array.isArray(disconnect)) {
+      return { touched: false, target: null };
+    }
+
+    return { touched: true, target: payload.id ?? null };
+  }
+
+  return { touched: false, target: null };
+};
+
+/** The owner on record, when the write says enough to find the page. */
+const currentOwnerId = async (event: any): Promise<number | null> => {
+  const id = event.params?.where?.id;
+
+  if (!id) {
+    return null;
+  }
+
+  const row = await strapi.db.query("api::page.page").findOne({
+    where: { id },
+    select: ["id"],
+    populate: ["owner"],
+  });
+
+  return (row as any)?.owner?.id ?? null;
+};
+
+/**
+ * A page's owner is a Super Admin's to set.
+ *
+ * Ownership decides whose approval a change needs, so anyone who could
+ * reassign it could hand the page to themselves and sign off their own
+ * work. That is the one thing the review exists to prevent, which is
+ * why this is checked here rather than left to a permission on the
+ * field: the lifecycle sees the REST API and any script too, not just
+ * the form.
+ *
+ * Writes with no signed-in user behind them — seeding, migrations, the
+ * scheduler — are left alone. They are not somebody escalating.
+ */
+const assertOwnerIsSuperAdmins = async (event: any, isCreate: boolean) => {
+  const { data } = event.params;
+
+  if (!data || !("owner" in data)) {
+    return;
+  }
+
+  const user = strapi.requestContext?.get()?.state?.user as
+    | { id?: number; roles?: { code?: string }[] }
+    | undefined;
+
+  if (!user?.id) {
+    return;
+  }
+
+  if ((user.roles ?? []).some((role) => role.code === SUPER_ADMIN)) {
+    return;
+  }
+
+  const change = ownerChange(data.owner);
+
+  if (!change.touched) {
+    return;
+  }
+
+  // Re-sending the owner a page already has is not a change either.
+  // Only ever a reason to allow, never to refuse.
+  if (!isCreate && change.target !== null) {
+    if ((await currentOwnerId(event)) === change.target) {
+      return;
+    }
+  }
+
+  throw new ApplicationError(
+    "Only a Super Admin can change who owns a page. Ask one to reassign " +
+      "it in Settings, or on the page's own form."
+  );
+};
+
+/** The user a relation write is pointing at, whatever shape it arrived in. */
+const ownerIdOf = (value: unknown): number | null => {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  if (typeof value === "number") {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    return Number(value) || null;
+  }
+
+  if (Array.isArray(value)) {
+    return value.length ? ownerIdOf(value[0]) : null;
+  }
+
+  if (typeof value === "object") {
+    const payload = value as Record<string, any>;
+
+    for (const key of ["connect", "set"]) {
+      if (Array.isArray(payload[key])) {
+        return payload[key].length ? ownerIdOf(payload[key][0]) : null;
+      }
+    }
+
+    return payload.id ?? null;
+  }
+
+  return null;
+};
+
 const applyRouteRules = async (event: any, isCreate: boolean) => {
   const { data } = event.params;
 
@@ -235,6 +419,7 @@ const applyRouteRules = async (event: any, isCreate: boolean) => {
 
 export default {
   async beforeCreate(event: any) {
+    await assertOwnerIsSuperAdmins(event, true);
     await applyRouteRules(event, true);
 
     // Publishing does not update the draft — it writes a second row
@@ -248,6 +433,7 @@ export default {
     }
   },
   async beforeUpdate(event: any) {
+    await assertOwnerIsSuperAdmins(event, false);
     await applyRouteRules(event, false);
 
     const { data } = event.params;
@@ -267,11 +453,21 @@ export default {
     // service does not update the draft, it writes a second row.
     if (event.result?.publishedAt) {
       await clearReviewOnPublish(strapi, event.result?.documentId);
+      return;
     }
+
+    // A new draft is a change like any other: whoever owns it should be
+    // asked before it can go live.
+    await requestOwnerReviewFor(strapi, event.result?.documentId);
   },
   async afterUpdate(event: any) {
     await purgeWebsiteCache(event.result?.route);
     await reconcileBubbleForRoute(strapi, event.result?.id);
+
+    // A publish writes a second row rather than updating the draft, so
+    // this only ever fires for an edit — which is the thing the owner
+    // is being asked about.
+    await requestOwnerReviewFor(strapi, event.result?.documentId);
   },
   async afterDelete(event: any) {
     await purgeWebsiteCache(event.result?.route);
