@@ -1,5 +1,188 @@
 import type { Schema, Struct } from '@strapi/strapi';
 
+export interface EngageChecklist extends Struct.ComponentSchema {
+  collectionName: 'components_engage_checklists';
+  info: {
+    comment: 'Rendered as p-list--divided with is-ticked items';
+    description: 'A divided list of ticked items';
+    displayName: 'Checklist';
+    icon: 'check';
+  };
+  attributes: {
+    items: Schema.Attribute.JSON;
+  };
+}
+
+export interface EngageHighlights extends Struct.ComponentSchema {
+  collectionName: 'components_engage_highlights';
+  info: {
+    description: 'A row of ticked points, with an optional small-caps title';
+    displayName: 'Highlights';
+    icon: 'bulletList';
+  };
+  attributes: {
+    items: Schema.Attribute.JSON;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface EngageImage extends Struct.ComponentSchema {
+  collectionName: 'components_engage_images';
+  info: {
+    description: 'A picture with an optional caption';
+    displayName: 'Image';
+    icon: 'picture';
+  };
+  attributes: {
+    alt: Schema.Attribute.String;
+    caption: Schema.Attribute.String;
+    is_cover: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    url: Schema.Attribute.String;
+  };
+}
+
+export interface EngageNotification extends Struct.ComponentSchema {
+  collectionName: 'components_engage_notifications';
+  info: {
+    description: 'A callout box. Discourse wrote these as a blockquote with a leading emoji.';
+    displayName: 'Notification';
+    icon: 'information';
+  };
+  attributes: {
+    content: Schema.Attribute.RichText;
+    status: Schema.Attribute.Enumeration<
+      ['default', 'information', 'positive', 'caution', 'negative']
+    > &
+      Schema.Attribute.DefaultTo<'default'>;
+  };
+}
+
+export interface EngageQuote extends Struct.ComponentSchema {
+  collectionName: 'components_engage_quotes';
+  info: {
+    description: 'A pull quote with who said it';
+    displayName: 'Quote';
+    icon: 'quote';
+  };
+  attributes: {
+    author: Schema.Attribute.String;
+    organisation: Schema.Attribute.String;
+    quote: Schema.Attribute.Text;
+  };
+}
+
+export interface EngageRichText extends Struct.ComponentSchema {
+  collectionName: 'components_engage_rich_texts';
+  info: {
+    description: 'Headings, paragraphs, links and lists \u2014 the prose of the page';
+    displayName: 'Text';
+    icon: 'align-left';
+  };
+  attributes: {
+    content: Schema.Attribute.RichText;
+  };
+}
+
+export interface EngageTable extends Struct.ComponentSchema {
+  collectionName: 'components_engage_tables';
+  info: {
+    description: 'A plain table. The first row becomes the header.';
+    displayName: 'Table';
+    icon: 'layout';
+  };
+  attributes: {
+    headers: Schema.Attribute.JSON;
+    rows: Schema.Attribute.JSON;
+  };
+}
+
+export interface FormsField extends Struct.ComponentSchema {
+  collectionName: 'components_forms_fields';
+  info: {
+    description: 'One input in a fieldset';
+    displayName: 'Form field';
+    icon: 'cursor';
+  };
+  attributes: {
+    field_id: Schema.Attribute.String;
+    field_title: Schema.Attribute.String;
+    has_textarea: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    is_required: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    is_selected: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    label: Schema.Attribute.String;
+    options: Schema.Attribute.Component<'forms.option', true>;
+    placeholder: Schema.Attribute.String;
+    type: Schema.Attribute.Enumeration<
+      [
+        'text',
+        'email',
+        'tel',
+        'long-text',
+        'radio',
+        'checkbox',
+        'select',
+        'checkbox-group',
+      ]
+    > &
+      Schema.Attribute.DefaultTo<'checkbox'>;
+    value: Schema.Attribute.String;
+  };
+}
+
+export interface FormsFieldset extends Struct.ComponentSchema {
+  collectionName: 'components_forms_fieldsets';
+  info: {
+    description: 'A titled group of fields, rendered as one row of the form';
+    displayName: 'Form fieldset';
+    icon: 'layout';
+  };
+  attributes: {
+    fields: Schema.Attribute.Component<'forms.field', true>;
+    fieldset_id: Schema.Attribute.String;
+    input_name: Schema.Attribute.String;
+    input_type: Schema.Attribute.Enumeration<
+      ['none', 'checkbox', 'radio', 'checkbox-visibility']
+    > &
+      Schema.Attribute.DefaultTo<'none'>;
+    is_required: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    no_comments_from_lead: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<false>;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface FormsOption extends Struct.ComponentSchema {
+  collectionName: 'components_forms_options';
+  info: {
+    description: 'One choice inside a checkbox group or a select';
+    displayName: 'Form option';
+    icon: 'bulletList';
+  };
+  attributes: {
+    label: Schema.Attribute.String;
+    option_id: Schema.Attribute.String;
+    value: Schema.Attribute.String;
+  };
+}
+
+export interface FormsSettings extends Struct.ComponentSchema {
+  collectionName: 'components_forms_settings';
+  info: {
+    description: 'What the form says at the top, and where it posts to';
+    displayName: 'Marketo settings';
+    icon: 'cog';
+  };
+  attributes: {
+    form_id: Schema.Attribute.String;
+    intro_text: Schema.Attribute.Text;
+    lp_id: Schema.Attribute.String;
+    lp_url: Schema.Attribute.String;
+    product: Schema.Attribute.String;
+    return_url: Schema.Attribute.String;
+    title: Schema.Attribute.String;
+  };
+}
+
 export interface SharedAccordionItem extends Struct.ComponentSchema {
   collectionName: 'components_shared_accordion_items';
   info: {
@@ -272,6 +455,28 @@ export interface VanillaCodeSnippet extends Struct.ComponentSchema {
     title: Schema.Attribute.String;
     width: Schema.Attribute.Enumeration<['fixed', 'full']> &
       Schema.Attribute.DefaultTo<'fixed'>;
+  };
+}
+
+export interface VanillaContactForm extends Struct.ComponentSchema {
+  collectionName: 'components_vanilla_contact_forms';
+  info: {
+    description: 'A Marketo contact form from the Contact form collection, placed on the page';
+    displayName: 'Contact form';
+    icon: 'envelop';
+  };
+  attributes: {
+    anchor: Schema.Attribute.String;
+    display: Schema.Attribute.Enumeration<
+      ['as the form says', 'inline', 'modal']
+    > &
+      Schema.Attribute.DefaultTo<'as the form says'>;
+    form: Schema.Attribute.Relation<
+      'oneToOne',
+      'api::contact-form.contact-form'
+    >;
+    intro_override: Schema.Attribute.Text;
+    title_override: Schema.Attribute.String;
   };
 }
 
@@ -782,6 +987,17 @@ export interface VanillaTieredList extends Struct.ComponentSchema {
 declare module '@strapi/strapi' {
   export namespace Public {
     export interface ComponentSchemas {
+      'engage.checklist': EngageChecklist;
+      'engage.highlights': EngageHighlights;
+      'engage.image': EngageImage;
+      'engage.notification': EngageNotification;
+      'engage.quote': EngageQuote;
+      'engage.rich-text': EngageRichText;
+      'engage.table': EngageTable;
+      'forms.field': FormsField;
+      'forms.fieldset': FormsFieldset;
+      'forms.option': FormsOption;
+      'forms.settings': FormsSettings;
       'shared.accordion-item': SharedAccordionItem;
       'shared.card': SharedCard;
       'shared.code-block': SharedCodeBlock;
@@ -798,6 +1014,7 @@ declare module '@strapi/strapi' {
       'vanilla.card': VanillaCard;
       'vanilla.card-row': VanillaCardRow;
       'vanilla.code-snippet': VanillaCodeSnippet;
+      'vanilla.contact-form': VanillaContactForm;
       'vanilla.cta-block': VanillaCtaBlock;
       'vanilla.data-spotlight': VanillaDataSpotlight;
       'vanilla.divided-list': VanillaDividedList;

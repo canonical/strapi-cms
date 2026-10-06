@@ -1,0 +1,30 @@
+{
+  "collectionName": "components_forms_settings",
+  "info": {
+    "displayName": "Marketo settings",
+    "description": "What the form says at the top, and where it posts to",
+    "icon": "cog"
+  },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string" },
+    "intro_text": { "type": "text" },
+    "form_id": {
+      "type": "string",
+      "description": "The Marketo form id, e.g. \"1257\""
+    },
+    "return_url": {
+      "type": "string",
+      "description": "Where the person lands after submitting, e.g. \"#success\""
+    },
+    "lp_url": {
+      "type": "string",
+      "description": "The Marketo landing page this form belongs to"
+    },
+    "lp_id": { "type": "string", "description": "Its Marketo landing page id" },
+    "product": {
+      "type": "string",
+      "description": "Passed through to Marketo to say which product the enquiry is about"
+    }
+  }
+}

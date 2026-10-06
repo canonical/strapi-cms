@@ -34,17 +34,27 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Admin => 
       allowedOrigins: [env('WEBSITE_URL', 'http://localhost:8001')],
 
       async handler(uid, { documentId, status }) {
-        if (uid !== 'api::page.page') {
+        // Each type knows its own URL: a CMS page by its route, an
+        // engage page by its path. Both are served by the website at
+        // that address, so the preview is the real page.
+        const addresses: Record<string, string> = {
+          'api::page.page': 'route',
+          'api::engage-page.engage-page': 'path',
+        };
+
+        const field = addresses[uid];
+
+        if (!field) {
           return null;
         }
 
-        const page = await strapi.documents('api::page.page').findOne({
+        const entry = await strapi.documents(uid as any).findOne({
           documentId,
-          fields: ['route'],
+          fields: [field],
           status: 'draft',
         });
 
-        const route = (page as { route?: string } | null)?.route;
+        const route = (entry as Record<string, string> | null)?.[field];
 
         if (!route) {
           return null;

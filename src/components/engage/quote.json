@@ -1,0 +1,14 @@
+{
+  "collectionName": "components_engage_quotes",
+  "info": {
+    "displayName": "Quote",
+    "description": "A pull quote with who said it",
+    "icon": "quote"
+  },
+  "options": {},
+  "attributes": {
+    "quote": { "type": "text" },
+    "author": { "type": "string" },
+    "organisation": { "type": "string" }
+  }
+}

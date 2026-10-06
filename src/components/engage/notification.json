@@ -1,0 +1,17 @@
+{
+  "collectionName": "components_engage_notifications",
+  "info": {
+    "displayName": "Notification",
+    "description": "A callout box. Discourse wrote these as a blockquote with a leading emoji.",
+    "icon": "information"
+  },
+  "options": {},
+  "attributes": {
+    "status": {
+      "type": "enumeration",
+      "enum": ["default", "information", "positive", "caution", "negative"],
+      "default": "default"
+    },
+    "content": { "type": "richtext" }
+  }
+}

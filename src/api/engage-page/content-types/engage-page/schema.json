@@ -1,0 +1,167 @@
+{
+  "kind": "collectionType",
+  "collectionName": "engage_pages",
+  "info": {
+    "singularName": "engage-page",
+    "pluralName": "engage-pages",
+    "displayName": "Engage page",
+    "description": "A takeover-style marketing page, in the shape ubuntu.com's engage templates already read"
+  },
+  "options": {
+    "draftAndPublish": true,
+    "comment": "The fields mirror the Key/Value table these pages carry in Discourse, so the existing templates render them unchanged"
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "path": {
+      "type": "string",
+      "unique": true,
+      "description": "Where it is served, e.g. /engage/canonical-day-madrid-2026"
+    },
+    "site": {
+      "type": "enumeration",
+      "enum": [
+        "ubuntu.com",
+        "canonical.com"
+      ],
+      "default": "ubuntu.com"
+    },
+    "topic_name": {
+      "type": "string",
+      "description": "The headline, used as the <h1> and the browser title"
+    },
+    "subtitle": {
+      "type": "text",
+      "description": "Sits under the headline and becomes the meta description"
+    },
+    "type": {
+      "type": "enumeration",
+      "enum": [
+        "Blog",
+        "Case Study",
+        "Webinar",
+        "Whitepaper",
+        "Form",
+        "Event",
+        "Roadshow",
+        "Guide"
+      ],
+      "default": "Whitepaper",
+      "description": "The resource type. Fixed so authors cannot invent new ones; it drives the index filter and the card icon."
+    },
+    "active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Listed on /engage. An inactive page is still reachable by its path with ?preview, and is marked nofollow."
+    },
+    "language": {
+      "type": "string",
+      "default": "en",
+      "description": "Two-letter code. Picks the translated form and thank-you templates."
+    },
+    "tags": {
+      "type": "json",
+      "description": "Filter tags, as a list, e.g. [\"openstack\", \"telco\"]"
+    },
+    "publish_date": {
+      "type": "date",
+      "description": "Shown for analytics and used to decide the dark banner treatment"
+    },
+    "sections": {
+      "type": "dynamiczone",
+      "components": [
+        "engage.rich-text",
+        "engage.notification",
+        "engage.quote",
+        "engage.highlights",
+        "engage.checklist",
+        "engage.image",
+        "engage.table"
+      ],
+      "description": "The page itself, below the banner. Only the blocks an engage page could hold in Discourse: its parser has one processor per block type, and these are them."
+    },
+    "body": {
+      "type": "richtext",
+      "description": "Superseded by sections. Kept so pages migrated as HTML keep rendering; used only when sections is empty."
+    },
+    "image": {
+      "type": "string",
+      "description": "Banner image URL"
+    },
+    "image_width": {
+      "type": "string"
+    },
+    "image_height": {
+      "type": "string"
+    },
+    "banner_class": {
+      "type": "string",
+      "description": "Banner treatment, e.g. dark, grad, aqua, k8s"
+    },
+    "meta_image": {
+      "type": "string",
+      "description": "Social share image, also shown beside a primary link"
+    },
+    "meta_copydoc": {
+      "type": "string",
+      "description": "The Google Doc this page was written from"
+    },
+    "youtube_id": {
+      "type": "string"
+    },
+    "vimeo_id": {
+      "type": "string"
+    },
+    "webinar_code": {
+      "type": "string",
+      "description": "Turns the page into a webinar and hides the primary link"
+    },
+    "channel_id": {
+      "type": "string",
+      "description": "Webinar channel. Defaults to 6793 when empty."
+    },
+    "form_id": {
+      "type": "string",
+      "description": "Marketo form id. Takes precedence over a primary link."
+    },
+    "form_cta": {
+      "type": "string",
+      "description": "Custom submit button text on that form"
+    },
+    "primary_link": {
+      "type": "string",
+      "description": "Used only when there is no form id, and only if it starts with https:// or /"
+    },
+    "primary_cta": {
+      "type": "string",
+      "description": "The text of that button"
+    },
+    "resource_url": {
+      "type": "string",
+      "description": "What the thank-you page offers for download"
+    },
+    "contact_form_only": {
+      "type": "boolean",
+      "default": false,
+      "description": "There is nothing to download; the form is the point"
+    },
+    "access_to_content": {
+      "type": "boolean",
+      "default": false,
+      "description": "The resource is emailed rather than linked, and the thank-you page says so"
+    },
+    "thank_you_text": {
+      "type": "text",
+      "description": "Replaces the default \"The whitepaper is now ready to download.\""
+    },
+    "related_urls": {
+      "type": "json",
+      "description": "Paths of related engage pages, as a list. The first three are shown."
+    },
+    "is_static": {
+      "type": "boolean",
+      "default": false,
+      "description": "Excluded from the default index listing"
+    }
+  }
+}

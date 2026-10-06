@@ -64,6 +64,11 @@ const CAPABILITIES = [
   // src/review, so a reviewer need not be an editor and the other way
   // round.
   { name: "review", actions: [REVIEW_ACTION] },
+  // Owning it. An owner reviews like any reviewer, and is the one whose
+  // approval a change cannot go live without — the panel a page names
+  // can be anybody, but somebody who looks after this part of the site
+  // has to have seen it too. Checked in src/review/reviewers.
+  { name: "owner", actions: [REVIEW_ACTION] },
 ] as const;
 
 type Bubble = {
@@ -340,8 +345,12 @@ export const syncBubbleRoles = async (strapi: Core.Strapi) => {
       // needing to know that /pro is called Ubuntu Pro.
       const name = `${bubble.prefix} - ${capability.name}`;
       const description =
-        `Can ${capability.name} pages under ${bubble.prefix} ` +
-        `(${bubble.name}). Granted on the bubble, not here.`;
+        capability.name === "owner"
+          ? `Owns the pages under ${bubble.prefix} (${bubble.name}). ` +
+            `A change there cannot be published until one of them has ` +
+            `approved it. Granted on the bubble, not here.`
+          : `Can ${capability.name} pages under ${bubble.prefix} ` +
+            `(${bubble.name}). Granted on the bubble, not here.`;
 
       let role = await strapi.db
         .query("admin::role")
@@ -476,6 +485,40 @@ export const bubbleForRoute = async (
     .sort((a, b) => b.prefix.length - a.prefix.length);
 
   return owners[0] ?? null;
+};
+
+/** The admin role that owns a bubble's pages. */
+export const ownerRoleCodeFor = (slug: string) => roleCodeFor(slug, "owner");
+
+/**
+ * Everyone who owns the pages in this bubble.
+ *
+ * Empty when nobody holds the role, which is the case the gate has to
+ * be careful with: a bubble with no owners must not become a bubble
+ * whose pages can never be published.
+ */
+export const ownersOfBubble = async (
+  strapi: Core.Strapi,
+  slug: string | null | undefined
+): Promise<{ id: number; email?: string; firstname?: string; lastname?: string }[]> => {
+  if (!slug) {
+    return [];
+  }
+
+  const role = await strapi.db.query("admin::role").findOne({
+    where: { code: ownerRoleCodeFor(slug) },
+    select: ["id"],
+  });
+
+  if (!role) {
+    return [];
+  }
+
+  return strapi.db.query("admin::user").findMany({
+    where: { roles: { id: role.id }, isActive: true },
+    select: ["id", "email", "firstname", "lastname"],
+    limit: -1,
+  });
 };
 
 export const forgetBubblePrefixes = () => {

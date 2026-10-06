@@ -120,3 +120,42 @@ export const settleBubbleSites = async (strapi: Core.Strapi) => {
     `Recorded ${rows.length} bubbles as belonging to ${DEFAULT_SITE}`
   );
 };
+
+/**
+ * The same, for contact forms.
+ *
+ * A form written before the field existed has no site, and the
+ * endpoints match on one — so without this a form that used to be
+ * served would quietly stop being, which is a worse failure than a
+ * wrong answer because nothing reports it.
+ */
+export const settleFormSites = async (strapi: Core.Strapi) => {
+  const uid = "api::contact-form.contact-form";
+
+  const rows = (await strapi.db.query(uid).findMany({
+    where: { site: { $null: true } },
+    select: ["id", "slug"],
+  })) as { id: number; slug: string }[];
+
+  if (rows.length === 0) {
+    return;
+  }
+
+  const meta = strapi.db.metadata.get(uid) as {
+    tableName: string;
+    attributes: Record<string, { columnName?: string }>;
+  };
+
+  const column = meta.attributes.site?.columnName ?? "site";
+
+  for (const row of rows) {
+    await strapi.db
+      .connection(meta.tableName)
+      .where({ id: row.id })
+      .update({ [column]: DEFAULT_SITE });
+  }
+
+  strapi.log.info(
+    `Recorded ${rows.length} contact form(s) as belonging to ${DEFAULT_SITE}`
+  );
+};

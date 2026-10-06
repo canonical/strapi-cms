@@ -17,11 +17,30 @@ const MAX_DEPTH = 6;
 const getComponentSchema = (strapi: Core.Strapi, uid: string): any =>
   (strapi.components as Record<string, any>)?.[uid];
 
+const getContentTypeSchema = (strapi: Core.Strapi, uid: string): any =>
+  (strapi.contentTypes as Record<string, any>)?.[uid];
+
+/**
+ * Relations are followed only from inside a component, and only one
+ * hop.
+ *
+ * At the top level they are a trap: `page.bubble` points at a bubble
+ * whose `pages` points back at every page in it, so a walker that
+ * followed relations from the page would fetch the section to render
+ * one of its members. Inside a component the intent is different — a
+ * component holding a relation is saying "this block *is* that thing",
+ * as a contact form section is the form it points at — and the page is
+ * no use without it.
+ *
+ * The hop does not itself follow relations, so the chain stops after
+ * one step whatever the target happens to point at.
+ */
 const populateForAttributes = (
   strapi: Core.Strapi,
   attributes: Record<string, any>,
   depth: number,
-  seen: Set<string>
+  seen: Set<string>,
+  followRelations = false
 ): Populate => {
   const populate: Populate = {};
 
@@ -47,7 +66,33 @@ const populateForAttributes = (
         strapi,
         schema.attributes,
         depth + 1,
-        new Set([...seen, attribute.component])
+        new Set([...seen, attribute.component]),
+        true
+      );
+
+      populate[name] = Object.keys(nested).length
+        ? { populate: nested }
+        : true;
+      continue;
+    }
+
+    if (attribute.type === "relation") {
+      if (!followRelations || depth >= MAX_DEPTH || !attribute.target) {
+        continue;
+      }
+
+      const schema = getContentTypeSchema(strapi, attribute.target);
+
+      if (!schema || seen.has(attribute.target)) {
+        populate[name] = true;
+        continue;
+      }
+
+      const nested = populateForAttributes(
+        strapi,
+        schema.attributes,
+        depth + 1,
+        new Set([...seen, attribute.target])
       );
 
       populate[name] = Object.keys(nested).length
@@ -72,7 +117,8 @@ const populateForAttributes = (
             strapi,
             schema.attributes,
             depth + 1,
-            new Set([componentUid])
+            new Set([componentUid]),
+            true
           ),
         };
       }

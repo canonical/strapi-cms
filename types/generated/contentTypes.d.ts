@@ -478,6 +478,132 @@ export interface ApiBubbleBubble extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiContactFormContactForm extends Struct.CollectionTypeSchema {
+  collectionName: 'contact_forms';
+  info: {
+    description: "A Marketo contact form, in the shape the site's form renderer already expects";
+    displayName: 'Contact form';
+    pluralName: 'contact-forms';
+    singularName: 'contact-form';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  attributes: {
+    children_paths: Schema.Attribute.JSON;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    fieldsets: Schema.Attribute.Component<'forms.fieldset', true>;
+    is_modal: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::contact-form.contact-form'
+    > &
+      Schema.Attribute.Private;
+    modal_id: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'contact-modal'>;
+    name: Schema.Attribute.String;
+    path: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    settings: Schema.Attribute.Component<'forms.settings', false>;
+    site: Schema.Attribute.Enumeration<['ubuntu.com', 'canonical.com']> &
+      Schema.Attribute.DefaultTo<'ubuntu.com'>;
+    slug: Schema.Attribute.String & Schema.Attribute.Unique;
+    template_path: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'/shared/forms/form-template'>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiEngagePageEngagePage extends Struct.CollectionTypeSchema {
+  collectionName: 'engage_pages';
+  info: {
+    description: "A takeover-style marketing page, in the shape ubuntu.com's engage templates already read";
+    displayName: 'Engage page';
+    pluralName: 'engage-pages';
+    singularName: 'engage-page';
+  };
+  options: {
+    comment: 'The fields mirror the Key/Value table these pages carry in Discourse, so the existing templates render them unchanged';
+    draftAndPublish: true;
+  };
+  attributes: {
+    access_to_content: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<false>;
+    active: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    banner_class: Schema.Attribute.String;
+    body: Schema.Attribute.RichText;
+    channel_id: Schema.Attribute.String;
+    contact_form_only: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<false>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    form_cta: Schema.Attribute.String;
+    form_id: Schema.Attribute.String;
+    image: Schema.Attribute.String;
+    image_height: Schema.Attribute.String;
+    image_width: Schema.Attribute.String;
+    is_static: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    language: Schema.Attribute.String & Schema.Attribute.DefaultTo<'en'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::engage-page.engage-page'
+    > &
+      Schema.Attribute.Private;
+    meta_copydoc: Schema.Attribute.String;
+    meta_image: Schema.Attribute.String;
+    path: Schema.Attribute.String & Schema.Attribute.Unique;
+    primary_cta: Schema.Attribute.String;
+    primary_link: Schema.Attribute.String;
+    publish_date: Schema.Attribute.Date;
+    publishedAt: Schema.Attribute.DateTime;
+    related_urls: Schema.Attribute.JSON;
+    resource_url: Schema.Attribute.String;
+    sections: Schema.Attribute.DynamicZone<
+      [
+        'engage.rich-text',
+        'engage.notification',
+        'engage.quote',
+        'engage.highlights',
+        'engage.checklist',
+        'engage.image',
+        'engage.table',
+      ]
+    >;
+    site: Schema.Attribute.Enumeration<['ubuntu.com', 'canonical.com']> &
+      Schema.Attribute.DefaultTo<'ubuntu.com'>;
+    subtitle: Schema.Attribute.Text;
+    tags: Schema.Attribute.JSON;
+    thank_you_text: Schema.Attribute.Text;
+    topic_name: Schema.Attribute.String;
+    type: Schema.Attribute.Enumeration<
+      [
+        'Blog',
+        'Case Study',
+        'Webinar',
+        'Whitepaper',
+        'Form',
+        'Event',
+        'Roadshow',
+        'Guide',
+      ]
+    > &
+      Schema.Attribute.DefaultTo<'Whitepaper'>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    vimeo_id: Schema.Attribute.String;
+    webinar_code: Schema.Attribute.String;
+    youtube_id: Schema.Attribute.String;
+  };
+}
+
 export interface ApiGroupGrantGroupGrant extends Struct.CollectionTypeSchema {
   collectionName: 'group_grants';
   info: {
@@ -556,7 +682,7 @@ export interface ApiPageReviewerPageReviewer
   extends Struct.CollectionTypeSchema {
   collectionName: 'page_reviewers';
   info: {
-    description: 'One person asked to review one page, and what they decided';
+    description: "One thing a page's publication waits on: a named person, a role, or the bubble's owners";
     displayName: 'Page reviewer';
     pluralName: 'page-reviewers';
     singularName: 'page-reviewer';
@@ -578,6 +704,8 @@ export interface ApiPageReviewerPageReviewer
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     decided_at: Schema.Attribute.DateTime;
+    decided_by: Schema.Attribute.Integer;
+    decided_by_name: Schema.Attribute.String;
     decision: Schema.Attribute.Enumeration<
       ['pending', 'approved', 'rejected']
     > &
@@ -596,7 +724,12 @@ export interface ApiPageReviewerPageReviewer
     requested_by_name: Schema.Attribute.String;
     reviewer_email: Schema.Attribute.String;
     reviewer_id: Schema.Attribute.Integer;
+    reviewer_kind: Schema.Attribute.Enumeration<['user', 'role', 'owner']> &
+      Schema.Attribute.DefaultTo<'user'>;
     reviewer_name: Schema.Attribute.String;
+    role_code: Schema.Attribute.String;
+    role_id: Schema.Attribute.Integer;
+    role_name: Schema.Attribute.String;
     signature: Schema.Attribute.String &
       Schema.Attribute.SetMinMaxLength<{
         maxLength: 64;
@@ -675,6 +808,7 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::page.page'> &
       Schema.Attribute.Private;
+    owner: Schema.Attribute.Relation<'oneToOne', 'admin::user'>;
     publish_at: Schema.Attribute.DateTime &
       Schema.Attribute.SetPluginOptions<{
         'content-manager': {
@@ -733,6 +867,7 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
         'vanilla.embed',
         'vanilla.code-snippet',
         'vanilla.cta-block',
+        'vanilla.contact-form',
         'vanilla.separator',
         'vanilla.html',
         'vanilla.blog',
@@ -1307,6 +1442,8 @@ declare module '@strapi/strapi' {
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
       'api::bubble.bubble': ApiBubbleBubble;
+      'api::contact-form.contact-form': ApiContactFormContactForm;
+      'api::engage-page.engage-page': ApiEngagePageEngagePage;
       'api::group-grant.group-grant': ApiGroupGrantGroupGrant;
       'api::page-comment.page-comment': ApiPageCommentPageComment;
       'api::page-reviewer.page-reviewer': ApiPageReviewerPageReviewer;

@@ -1,0 +1,68 @@
+{
+  "kind": "collectionType",
+  "collectionName": "contact_forms",
+  "info": {
+    "singularName": "contact-form",
+    "pluralName": "contact-forms",
+    "displayName": "Contact form",
+    "description": "A Marketo contact form, in the shape the site's form renderer already expects"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "description": "What this form is called in the CMS, e.g. \"Toolchains contact us\""
+    },
+    "slug": {
+      "type": "string",
+      "unique": true,
+      "regex": "^[a-z0-9][a-z0-9-]*$",
+      "description": "How the site asks for it, e.g. \"toolchains\""
+    },
+    "site": {
+      "type": "enumeration",
+      "enum": [
+        "ubuntu.com",
+        "canonical.com"
+      ],
+      "default": "ubuntu.com",
+      "description": "Which site serves this form. Each site is only given its own, so a form written for one cannot appear on the other."
+    },
+    "path": {
+      "type": "string",
+      "description": "The page path this form belongs to, e.g. \"/toolchains\". The key the site looks it up by."
+    },
+    "children_paths": {
+      "type": "json",
+      "description": "Other paths that should serve this same form, as a list, e.g. [\"/toolchains/go\", \"/toolchains/rust\"]"
+    },
+    "template_path": {
+      "type": "string",
+      "default": "/shared/forms/form-template",
+      "description": "The template that renders it. Leave as it is unless the form needs its own."
+    },
+    "is_modal": {
+      "type": "boolean",
+      "default": true,
+      "description": "Opens in a modal rather than sitting on the page"
+    },
+    "modal_id": {
+      "type": "string",
+      "default": "contact-modal",
+      "description": "The id the page's \"Contact us\" button points at with aria-controls"
+    },
+    "settings": {
+      "type": "component",
+      "repeatable": false,
+      "component": "forms.settings"
+    },
+    "fieldsets": {
+      "type": "component",
+      "repeatable": true,
+      "component": "forms.fieldset"
+    }
+  }
+}
