@@ -959,7 +959,9 @@ const LivePreview = () => {
   // an engage page previews what is saved rather than what is typed.
   const buildDraftUrl = useDraftPreviewUrl(
     url,
-    model === PAGE_UID ? formValues : undefined
+    // Both previewable collections render from posted form values, so
+    // both get a preview that updates as someone types.
+    PREVIEWABLE.includes(model) ? formValues : undefined
   );
 
   const {

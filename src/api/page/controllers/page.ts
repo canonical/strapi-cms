@@ -1,8 +1,23 @@
 import { factories } from "@strapi/strapi";
 
+import { isSite, type Site } from "../../../sites";
 import { normaliseRoute } from "../../../utils/route";
 
 const UID = "api::page.page" as const;
+
+/**
+ * Which site is asking, or undefined for "any".
+ *
+ * The renderer serves four sites from one process and says which one it
+ * is on every call. The ubuntu.com app does not, and must keep working,
+ * so an absent or unrecognised `site` means no filter rather than no
+ * results.
+ */
+const siteFrom = (ctx: any): Site | undefined => {
+  const asked = ctx?.query?.site;
+
+  return isSite(asked) ? asked : undefined;
+};
 
 /**
  * Published content is public — it is a public website — but drafts are
@@ -45,7 +60,11 @@ export default factories.createCoreController(UID, ({ strapi }) => ({
       return ctx.unauthorized("A valid preview token is required for drafts");
     }
 
-    const page = await (strapi.service(UID) as any).findByRoute(route, status);
+    const page = await (strapi.service(UID) as any).findByRoute(
+      route,
+      status,
+      siteFrom(ctx)
+    );
 
     if (!page) {
       return ctx.notFound(`No page is published at ${route}`);
@@ -83,7 +102,10 @@ export default factories.createCoreController(UID, ({ strapi }) => ({
       return ctx.unauthorized("A valid preview token is required for drafts");
     }
 
-    const routes = await (strapi.service(UID) as any).listRoutes(status);
+    const routes = await (strapi.service(UID) as any).listRoutes(
+      status,
+      siteFrom(ctx)
+    );
 
     return { data: routes, meta: { total: routes.length } };
   },

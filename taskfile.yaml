@@ -1,0 +1,271 @@
+version: "3"
+
+# The CMS, end to end.
+#
+#   task            build everything and bring it up
+#   task run        the same, spelled the way you asked for it
+#   task stop       stop the stack, keep the data
+#   task down       stop the stack and delete the data
+#   task logs       follow everything
+#   task status     what is up, and what each service answers
+#
+# Three services:
+#
+#   postgres   8069 on the host   the CMS's database
+#   strapi     1337               the CMS and its admin panel
+#   renderer   8067               ubuntu.com, canonical.com, jp and cn
+#
+# The renderer tells the four sites apart by Host header. Nothing on a
+# developer machine sends those, so `?site=canonical.com` does it
+# explicitly — `task open-canonical` and friends print the URL.
+
+vars:
+  COMPOSE: docker compose
+  VENV_DIR: .venv
+  VENV_BIN: "{{ .VENV_DIR }}/bin"
+  PYTHON_BIN: "{{ .VENV_BIN }}/python3"
+  PIP_BIN: "{{ .VENV_BIN }}/pip3"
+  SQLITE_DB: .tmp/data.db
+
+dotenv: [".env.local", ".env"]
+
+env:
+  DATABASE_NAME: '{{ .DATABASE_NAME | default "strapi" }}'
+  DATABASE_USERNAME: '{{ .DATABASE_USERNAME | default "strapi" }}'
+  DATABASE_PASSWORD: '{{ .DATABASE_PASSWORD | default "strapi" }}'
+  POSTGRES_HOST_PORT: '{{ .POSTGRES_HOST_PORT | default "8069" }}'
+  STRAPI_HOST_PORT: '{{ .STRAPI_HOST_PORT | default "1337" }}'
+  RENDERER_HOST_PORT: '{{ .RENDERER_HOST_PORT | default "8067" }}'
+
+tasks:
+  default:
+    cmds:
+      - task: run
+
+  # Running the stack
+  # ===
+
+  run:
+    desc: "Build and start Postgres, Strapi and the renderer"
+    cmds:
+      - task: build
+      - "{{ .COMPOSE }} up --detach --wait"
+      - task: status
+
+  up:
+    desc: "Start the stack without rebuilding"
+    cmds:
+      - "{{ .COMPOSE }} up --detach --wait"
+      - task: status
+
+  stop:
+    desc: "Stop the stack, keeping the database"
+    cmds:
+      - "{{ .COMPOSE }} down"
+
+  down:
+    desc: "Stop the stack and delete the database and uploads"
+    prompt: "This deletes the Postgres volume and every upload. Continue?"
+    cmds:
+      - "{{ .COMPOSE }} down --volumes"
+
+  restart:
+    desc: "Restart the stack"
+    cmds:
+      - task: stop
+      - task: up
+
+  build:
+    desc: "Build the Strapi and renderer images"
+    cmds:
+      - "{{ .COMPOSE }} build"
+
+  rebuild:
+    desc: "Build the images from scratch, ignoring the layer cache"
+    cmds:
+      - "{{ .COMPOSE }} build --no-cache"
+
+  # Looking at it
+  # ===
+
+  status:
+    desc: "What is running, and what each service says"
+    silent: true
+    cmds:
+      - "{{ .COMPOSE }} ps"
+      - |
+        echo
+        echo "  Strapi admin   http://localhost:${STRAPI_HOST_PORT}/admin"
+        echo "  Renderer       http://localhost:${RENDERER_HOST_PORT}/"
+        echo "  Postgres       localhost:${POSTGRES_HOST_PORT}"
+        echo
+        echo "  A site is picked by Host, or by ?site= on a dev machine:"
+        echo "    http://localhost:${RENDERER_HOST_PORT}/<path>?site=ubuntu.com"
+        echo "    http://localhost:${RENDERER_HOST_PORT}/<path>?site=canonical.com"
+        echo "    http://localhost:${RENDERER_HOST_PORT}/<path>?site=jp.ubuntu.com"
+        echo "    http://localhost:${RENDERER_HOST_PORT}/<path>?site=cn.ubuntu.com"
+
+  logs:
+    desc: "Follow the logs of every service"
+    cmds:
+      - "{{ .COMPOSE }} logs --follow --tail 50"
+
+  logs-strapi:
+    desc: "Follow Strapi's logs"
+    cmds:
+      - "{{ .COMPOSE }} logs --follow --tail 50 strapi"
+
+  logs-renderer:
+    desc: "Follow the renderer's logs"
+    cmds:
+      - "{{ .COMPOSE }} logs --follow --tail 50 renderer"
+
+  check:
+    desc: "Ask each service whether it is healthy"
+    silent: true
+    cmds:
+      - |
+        set -e
+        echo -n "strapi    "
+        curl --silent --output /dev/null --write-out '%{http_code}\n' \
+          "http://localhost:${STRAPI_HOST_PORT}/_health"
+        echo -n "renderer  "
+        curl --silent "http://localhost:${RENDERER_HOST_PORT}/_status/check"
+        echo
+
+  psql:
+    desc: "Open psql against the stack's database"
+    cmds:
+      - '{{ .COMPOSE }} exec postgres psql -U "$DATABASE_USERNAME" -d "$DATABASE_NAME"'
+
+  shell-strapi:
+    desc: "A shell inside the Strapi container"
+    cmds:
+      - "{{ .COMPOSE }} exec strapi sh"
+
+  shell-renderer:
+    desc: "A shell inside the renderer container"
+    cmds:
+      - "{{ .COMPOSE }} exec renderer sh"
+
+  # Moving the old data across
+  # ===
+
+  migrate-sqlite:
+    desc: "Copy the old SQLite content into the stack's Postgres"
+    cmds:
+      # Strapi builds the Postgres schema on its first boot, so the stack
+      # has to have run once before there is anything to copy into.
+      - task: up
+      - task: install-python
+      - |
+        echo "Copying {{ .SQLITE_DB }} into Postgres on port ${POSTGRES_HOST_PORT}"
+        DATABASE_URL="postgresql://${DATABASE_USERNAME}:${DATABASE_PASSWORD}@localhost:${POSTGRES_HOST_PORT}/${DATABASE_NAME}" \
+          {{ .PYTHON_BIN }} scripts/sqlite_to_postgres.py \
+            --sqlite "{{ .SQLITE_DB }}" --verbose
+      # Strapi caches a good deal at boot — permissions, the admin
+      # layout, the bubble roles — so it has to be restarted to see rows
+      # that arrived underneath it.
+      - "{{ .COMPOSE }} restart strapi"
+      - "{{ .COMPOSE }} up --detach --wait"
+    preconditions:
+      - sh: test -f {{ .SQLITE_DB }}
+        msg: "No SQLite database at {{ .SQLITE_DB }} — nothing to migrate."
+
+  dump:
+    desc: "Write a SQL dump of the stack's database to ./backup.sql"
+    cmds:
+      - '{{ .COMPOSE }} exec -T postgres pg_dump -U "$DATABASE_USERNAME" "$DATABASE_NAME" > backup.sql'
+      - 'echo "Wrote backup.sql"'
+
+  # Working on the renderer without Docker
+  # ===
+
+  dev-renderer:
+    desc: "Run the renderer on the host against the stack's Strapi"
+    deps:
+      - install-python
+      - build-assets
+    cmds:
+      - |
+        STRAPI_API_URL="http://localhost:${STRAPI_HOST_PORT}" \
+        STRAPI_MEDIA_URL="http://localhost:${STRAPI_HOST_PORT}" \
+        STRAPI_ADMIN_URL="http://localhost:${STRAPI_HOST_PORT}" \
+        PORT="${RENDERER_HOST_PORT}" \
+        PYTHONPATH=. {{ .PYTHON_BIN }} -m renderer.app
+
+  build-assets:
+    desc: "Build the renderer's stylesheet and script bundle"
+    sources:
+      - renderer/static/sass/**/*.scss
+      - renderer/static/js/src/**/*.js
+    generates:
+      - renderer/static/css/styles.css
+      - renderer/static/js/dist/renderer.js
+    cmds:
+      - npm run build-renderer
+
+  lint-renderer:
+    desc: "Lint the renderer's Python"
+    deps:
+      - install-python
+    cmds:
+      - "{{ .VENV_BIN }}/black --line-length 79 --check renderer scripts tests"
+      - "{{ .VENV_BIN }}/flake8 renderer scripts tests"
+
+  format-renderer:
+    desc: "Format the renderer's Python"
+    deps:
+      - install-python
+    cmds:
+      - "{{ .VENV_BIN }}/black --line-length 79 renderer scripts tests"
+
+  test-renderer:
+    desc: "Run the renderer's tests"
+    deps:
+      - install-python
+    cmds:
+      - "PYTHONPATH=. {{ .PYTHON_BIN }} -m pytest tests -q"
+
+  # Setup
+  # ===
+
+  venv:
+    internal: true
+    status:
+      - test -f {{ .PYTHON_BIN }}
+    cmds:
+      - python3 -m venv {{ .VENV_DIR }}
+
+  install-python:
+    internal: true
+    deps:
+      - venv
+    sources:
+      - renderer/requirements.txt
+      - renderer/requirements-dev.txt
+    cmds:
+      - "{{ .PIP_BIN }} install --quiet --upgrade pip"
+      - "{{ .PIP_BIN }} install --quiet -r renderer/requirements.txt"
+      - "{{ .PIP_BIN }} install --quiet -r renderer/requirements-dev.txt"
+
+  install-node:
+    internal: true
+    sources:
+      - package.json
+      - package-lock.json
+    generates:
+      - node_modules/.package-lock.json
+    cmds:
+      - npm install
+
+  install:
+    desc: "Install the Python and Node dependencies for host-side work"
+    deps:
+      - install-python
+      - install-node
+
+  clean:
+    desc: "Remove the venv, built assets and task state"
+    cmds:
+      - rm -rf {{ .VENV_DIR }} .task renderer/static/css renderer/static/js/dist

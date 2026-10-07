@@ -1,0 +1,17 @@
+{% extends "_chrome/base.html" %}
+
+{% block title %}{{ message }}{% endblock %}
+
+{% block extra_metatags %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
+
+{% block outer_content %}
+  <section class="p-section--hero">
+    <div class="u-fixed-width">
+      <h1>{{ code }}</h1>
+      <p class="p-heading--4">{{ message }}</p>
+      <p>
+        <a href="/">Go to the {{ site.title }} home page</a>
+      </p>
+    </div>
+  </section>
+{% endblock %}

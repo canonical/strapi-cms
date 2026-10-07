@@ -299,6 +299,9 @@ const VersionsPanelContent = ({
   );
 };
 
+/** The collections that keep a version history. Mirrors `src/versions`. */
+const VERSIONED = ["api::page.page", "api::engage-page.engage-page"];
+
 export const VersionsPanel: PanelComponent = ({
   collectionType,
   documentId,
@@ -309,7 +312,10 @@ export const VersionsPanel: PanelComponent = ({
   // stepping back through what it used to be.
   const reviewIsOpen = useReviewOpen();
 
-  if (model !== "api::page.page" || reviewIsOpen) {
+  // Both collections keep a history, and the card is the same for both
+  // — it lists what changed and when, which does not depend on what was
+  // being changed.
+  if (!VERSIONED.includes(model) || reviewIsOpen) {
     return null;
   }
 

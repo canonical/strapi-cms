@@ -15,7 +15,32 @@ import { createHash } from "crypto";
 import { deepPopulate } from "../utils/populate";
 
 const PAGE_UID = "api::page.page" as const;
+const ENGAGE_UID = "api::engage-page.engage-page" as const;
 const VERSION_UID = "api::page-version.page-version" as const;
+
+/**
+ * The collections that keep a history, and what each one calls the two
+ * fields the panel lists them by.
+ *
+ * Engage pages are versioned the same way ordinary pages are — the
+ * machinery never cared what it was snapshotting, only what to label the
+ * entry with. They differ just in naming: a page has a `route` and a
+ * `title`, an engage page a `path` and a `topic_name`.
+ */
+type Versioned = { route: string; title: string };
+
+export const VERSIONED: Record<string, Versioned> = {
+  [PAGE_UID]: { route: "route", title: "title" },
+  [ENGAGE_UID]: { route: "path", title: "topic_name" },
+};
+
+export const isVersioned = (uid: string): boolean => uid in VERSIONED;
+
+/** Older rows predate the column and were all pages. */
+const uidOf = (version: { content_type?: string } | null): string =>
+  version?.content_type && isVersioned(version.content_type)
+    ? version.content_type
+    : PAGE_UID;
 
 /** Writes that are worth a snapshot. */
 const TRACKED_ACTIONS = new Set([
@@ -126,12 +151,13 @@ const canonical = (value: unknown): string => {
 export const currentVersionIndex = async (
   strapi: Core.Strapi,
   pageDocumentId: string,
-  snapshots: unknown[]
+  snapshots: unknown[],
+  uid: string = PAGE_UID
 ) => {
-  const document = await strapi.documents(PAGE_UID).findOne({
+  const document = await strapi.documents(uid as any).findOne({
     documentId: pageDocumentId,
     status: "draft",
-    populate: deepPopulate(strapi, PAGE_UID) as any,
+    populate: deepPopulate(strapi, uid) as any,
   } as any);
 
   if (!document) {
@@ -250,6 +276,8 @@ const currentAuthor = (strapi: Core.Strapi) => {
 };
 
 const prune = async (strapi: Core.Strapi, pageDocumentId: string) => {
+  // Keyed on the documentId alone: it is unique across collections, so
+  // one page's history can never prune another's.
   const versions = await strapi.documents(VERSION_UID).findMany({
     filters: { page_document_id: pageDocumentId },
     fields: ["id"],
@@ -275,11 +303,18 @@ const prune = async (strapi: Core.Strapi, pageDocumentId: string) => {
 export const recordVersion = async (
   strapi: Core.Strapi,
   documentId: string,
-  action: SnapshotAction
+  action: SnapshotAction,
+  uid: string = PAGE_UID
 ) => {
-  const document = (await strapi.documents(PAGE_UID).findOne({
+  const fields = VERSIONED[uid];
+
+  if (!fields) {
+    return;
+  }
+
+  const document = (await strapi.documents(uid as any).findOne({
     documentId,
-    populate: deepPopulate(strapi, PAGE_UID) as any,
+    populate: deepPopulate(strapi, uid) as any,
     status: "draft",
   })) as Record<string, unknown> | null;
 
@@ -290,13 +325,16 @@ export const recordVersion = async (
   await strapi.documents(VERSION_UID).create({
     data: {
       page_document_id: documentId,
-      route: (document.route as string) ?? "",
-      title: (document.title as string) ?? "",
+      content_type: uid,
+      // Stored under the page's names whatever the collection calls
+      // them, so the panel lists both kinds the same way.
+      route: (document[fields.route] as string) ?? "",
+      title: (document[fields.title] as string) ?? "",
       action,
       author: currentAuthor(strapi),
       snapshot: contentOnly(document),
     },
-  });
+  } as any);
 
   await prune(strapi, documentId);
 };
@@ -314,7 +352,11 @@ export const restoreVersion = async (
 ) => {
   const version = (await strapi.documents(VERSION_UID).findOne({
     documentId: versionDocumentId,
-  })) as { page_document_id?: string; snapshot?: Record<string, unknown> } | null;
+  })) as {
+    page_document_id?: string;
+    content_type?: string;
+    snapshot?: Record<string, unknown>;
+  } | null;
 
   if (!version?.page_document_id || !version.snapshot) {
     return null;
@@ -330,7 +372,7 @@ export const restoreVersion = async (
   let restored;
 
   try {
-    restored = await strapi.documents(PAGE_UID).update({
+    restored = await strapi.documents(uidOf(version) as any).update({
       documentId: version.page_document_id,
       data: data as any,
     });
@@ -339,7 +381,12 @@ export const restoreVersion = async (
   }
 
   if (record) {
-    await recordVersion(strapi, version.page_document_id, "restore");
+    await recordVersion(
+      strapi,
+      version.page_document_id,
+      "restore",
+      uidOf(version)
+    );
   }
 
   return restored;
@@ -356,7 +403,8 @@ export const restoreVersion = async (
  */
 export const deleteVersionsFor = async (
   strapi: Core.Strapi,
-  documentId: string | undefined
+  documentId: string | undefined,
+  uid: string = PAGE_UID
 ) => {
   if (!documentId) {
     return;
@@ -364,7 +412,7 @@ export const deleteVersionsFor = async (
 
   // Another row with the same documentId means the other status is
   // still there, and the page as a whole has not gone.
-  const remaining = await strapi.db.query(PAGE_UID).count({
+  const remaining = await strapi.db.query(uid as any).count({
     where: { documentId },
   });
 
@@ -394,7 +442,7 @@ export const registerVersionMiddleware = (strapi: Core.Strapi) => {
 
     if (
       applyingSnapshot ||
-      context.uid !== PAGE_UID ||
+      !isVersioned(context.uid) ||
       !TRACKED_ACTIONS.has(context.action)
     ) {
       return result;
@@ -409,7 +457,12 @@ export const registerVersionMiddleware = (strapi: Core.Strapi) => {
     }
 
     try {
-      await recordVersion(strapi, documentId, context.action as SnapshotAction);
+      await recordVersion(
+        strapi,
+        documentId,
+        context.action as SnapshotAction,
+        context.uid
+      );
     } catch (error) {
       strapi.log.error(
         `Could not record a version for ${documentId}: ${

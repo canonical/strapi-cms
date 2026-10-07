@@ -17,11 +17,26 @@
       "type": "string",
       "description": "The documentId of the page this snapshot belongs to"
     },
-    "route": { "type": "string" },
-    "title": { "type": "string" },
+    "content_type": {
+      "type": "string",
+      "default": "api::page.page",
+      "description": "Which collection the snapshot came from. Pages and engage pages share this history, and a documentId alone does not say which is which."
+    },
+    "route": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
     "action": {
       "type": "enumeration",
-      "enum": ["create", "update", "publish", "unpublish", "restore"],
+      "enum": [
+        "create",
+        "update",
+        "publish",
+        "unpublish",
+        "restore"
+      ],
       "default": "update"
     },
     "author": {

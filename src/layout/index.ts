@@ -26,8 +26,11 @@ const STORE_KEY = "configuration_content_types::api::page.page";
 type Layout = { name?: string; size?: number };
 
 type Configuration = {
-  metadatas?: Record<string, { edit?: Record<string, unknown> }>;
-  layouts?: { edit?: Layout[][] };
+  metadatas?: Record<
+    string,
+    { edit?: Record<string, unknown>; list?: Record<string, unknown> }
+  >;
+  layouts?: { edit?: Layout[][]; list?: string[] };
 };
 
 /** The attributes whose schema asks for them to be out of sight. */
@@ -105,7 +108,7 @@ export const hideInternalFields = async (strapi: Core.Strapi) => {
  * which is the same kind of statement as which theme it uses or whether
  * it shows the nav — not something you write, something you set.
  */
-const SETTINGS_FIELDS = ["theme", "show_navigation", "show_footer"];
+const SETTINGS_FIELDS = ["site", "theme", "show_navigation", "show_footer"];
 
 /** Strapi's edit grid is twelve columns wide. */
 const ROW_WIDTH = 12;
@@ -336,3 +339,94 @@ export const placeEngageSections = async (strapi: Core.Strapi) =>
     "sections",
     "body"
   );
+
+
+/**
+ * Show which site a page is on, in the list of pages.
+ *
+ * One Strapi now publishes to four websites, and the list showed only
+ * the route — which is ambiguous by design, because the same path can
+ * exist on more than one of them. Without this an editor has to open a
+ * page, or know the prefixes by heart, to tell whose it is.
+ *
+ * The column reads the page's own `site`, written beside `bubble_slug`
+ * whenever the bubble is worked out from the route. A list column can
+ * only name one of the content type's own fields; it cannot reach
+ * through the bubble relation to the site on the far side.
+ *
+ * Inserted after `route`, since the two answer the same question —
+ * where this page lives — and read together.
+ */
+export const showSiteInPageList = async (strapi: Core.Strapi) => {
+  const store = strapi.store({ type: "plugin", name: "content_manager" });
+  const configuration = (await store.get({ key: STORE_KEY })) as
+    | Configuration
+    | undefined;
+
+  if (!configuration?.layouts) {
+    return;
+  }
+
+  const list = configuration.layouts.list ?? [];
+
+  // Not an early return when the column is already there: the metadata
+  // below has to be reapplied on every boot, because Strapi rewrites it
+  // from the schema whenever the content type changes and would put the
+  // field back to hidden and editable.
+  if (!list.includes("site")) {
+    const after = list.indexOf("route");
+    const at = after === -1 ? list.length : after + 1;
+
+    configuration.layouts.list = [
+      ...list.slice(0, at),
+      "site",
+      ...list.slice(at),
+    ];
+  }
+
+  // The stored metadata decides the column header and whether it can be
+  // sorted; a column with no entry is dropped when the view is read.
+  const metadatas = (configuration.metadatas ??= {});
+  const entry = (metadatas.site ??= {});
+
+  entry.list = {
+    ...(entry.list ?? {}),
+    label: "Site",
+    searchable: true,
+    sortable: true,
+  };
+
+  // Put it on the form if it is not there.
+  //
+  // It will not be: the field was added to the schema hidden, so the
+  // layout never carried it, and Strapi only appends attributes it has
+  // not seen before. It goes directly above `theme`, the first of the
+  // page's settings, because choosing the site is that kind of decision
+  // — and because the route beside it is only meaningful once you know
+  // which website it is a route on.
+  const rows = configuration.layouts.edit;
+
+  if (rows && !rows.some((row) => row.some((f) => f.name === "site"))) {
+    const at = rows.findIndex((row) =>
+      row.some((f) => f.name === "theme")
+    );
+
+    rows.splice(at === -1 ? rows.length : at, 0, [{ name: "site", size: 6 }]);
+  }
+
+  // Shown in the form too, and editable there: the site is the editor's
+  // choice. A prefix can belong to a bubble on more than one website, so
+  // the route cannot say which site a page is for — this field does, and
+  // the bubble is worked out from the two together.
+  entry.edit = {
+    ...(entry.edit ?? {}),
+    label: "Site",
+    description: "Which website this page is published to.",
+    visible: true,
+    editable: true,
+  };
+
+  await store.set({ key: STORE_KEY, value: configuration });
+
+  strapi.log.info("Showed the site a page belongs to, in the list and form");
+};

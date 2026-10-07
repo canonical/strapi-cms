@@ -1,0 +1,54 @@
+{#
+  The page a visitor lands on after an engage form is submitted — the
+  form's own `returnURL` points here.
+
+  ubuntu.com's `templates/engage/thank-you.html`, with its one dynamic
+  part removed: the website personalises the message from
+  `session["form_details"]`, which it fills when the submission goes
+  through. The renderer has no session and does not take the submission,
+  so it always shows the "ready to download" branch.
+#}
+
+{% extends "_chrome/base.html" %}
+
+{% block title %}Download {{ resource_name }}{% endblock %}
+
+{% block extra_metatags %}<meta name="robots" content="noindex" />{% endblock %}
+
+{% block body_class %}is-paper{% endblock %}
+
+{% block outer_content %}
+  <section class="p-section">
+    <div class="p-strip is-shallow">
+      <div class="grid-row">
+        <div class="grid-col-8">
+          <h1>Thank you</h1>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="p-strip">
+    <div class="u-fixed-width">
+      {% if metadata.get("thank_you_text") %}
+        <p>{{ metadata["thank_you_text"] }}</p>
+      {% else %}
+        <p>The {{ resource_name }} is now ready to download.</p>
+      {% endif %}
+
+      {% if metadata.get("contact_form_only") != "true"
+            or metadata.get("access_to_content") == "true" %}
+        {% if metadata.get("resource_url") %}
+          <p>
+            <a class="p-button--positive" href="{{ metadata['resource_url'] }}">Download</a>
+          </p>
+        {% endif %}
+      {% endif %}
+
+      <p>
+        <a class="p-button" href="{{ metadata['path'] }}">Back to the page</a>
+        <a class="p-button" href="/contact-us">Contact us</a>
+      </p>
+    </div>
+  </section>
+{% endblock outer_content %}

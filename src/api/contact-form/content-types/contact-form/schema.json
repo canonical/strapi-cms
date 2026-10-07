@@ -26,7 +26,9 @@
       "type": "enumeration",
       "enum": [
         "ubuntu.com",
-        "canonical.com"
+        "canonical.com",
+        "jp.ubuntu.com",
+        "cn.ubuntu.com"
       ],
       "default": "ubuntu.com",
       "description": "Which site serves this form. Each site is only given its own, so a form written for one cannot appear on the other."

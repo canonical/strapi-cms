@@ -130,3 +130,24 @@ build
 .strapi-updater.json
 .strapi-cloud.json
 *.rock
+############################
+# Rendering engine
+############################
+
+# Host-side Python for the renderer and the migration script. The
+# containers build their own.
+.venv
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# go-task's change detection
+.task/
+
+# Built from renderer/static/sass and renderer/static/js/src by
+# `npm run build-renderer`, so never committed.
+renderer/static/css/
+renderer/static/js/dist/
+
+# `task dump` writes this
+backup.sql

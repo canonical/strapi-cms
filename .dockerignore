@@ -1,0 +1,20 @@
+# Build context hygiene. The images install from package-lock.json and
+# requirements.txt, so nothing installed locally should be copied in —
+# node_modules in particular carries native builds for the host's libc.
+
+.git
+.github
+node_modules
+.venv
+.task
+.tmp
+dist
+build
+.strapi
+*.log
+backup.sql
+renderer/static/css
+renderer/static/js/dist
+**/__pycache__
+**/*.pyc
+.env.local

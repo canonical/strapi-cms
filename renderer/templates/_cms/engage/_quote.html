@@ -1,0 +1,8 @@
+{# engage.quote — the blockquote block, with who said it #}
+<p class="p-heading--4">
+  <i>"{{ block.quote }}"</i>
+</p>
+{% if block.author %}<p class="u-no-margin--bottom">
+  <strong>{{ block.author }}</strong>
+</p>{% endif %}
+{% if block.organisation %}<p class="u-text--muted">{{ block.organisation }}</p>{% endif %}

@@ -10,6 +10,7 @@ import { registerScheduledPublishing } from "./publishing";
 import {
   hideInternalFields,
   placeEngageSections,
+  showSiteInPageList,
   placeOwnerWithSettings,
   registerOwnerLabels,
 } from "./layout";
@@ -155,6 +156,7 @@ const registerVersionRoutes = (strapi: Core.Strapi) => {
                 "author",
                 "title",
                 "route",
+                "content_type",
                 "createdAt",
                 // Read for the comparison below, then left behind: the
                 // panel lists versions, it does not replay them.
@@ -164,14 +166,22 @@ const registerVersionRoutes = (strapi: Core.Strapi) => {
               limit: 50,
             } as any);
 
+          // Which collection the entry belongs to is recorded on it;
+          // the panel need not say. Rows written before engage pages
+          // were versioned carry no value and default to pages.
+          const uid = versions.find((v: any) => v.content_type)?.content_type;
+
           const current = await currentVersionIndex(
             strapi,
             ctx.params.documentId,
-            versions.map((version: any) => version.snapshot)
+            versions.map((version: any) => version.snapshot),
+            uid
           );
 
           ctx.body = {
-            data: versions.map(({ snapshot, ...version }: any) => version),
+            data: versions.map(
+              ({ snapshot, content_type, ...version }: any) => version
+            ),
             meta: { current },
           };
         },
@@ -261,6 +271,7 @@ export default {
       await hideInternalFields(strapi);
       await placeOwnerWithSettings(strapi);
       await placeEngageSections(strapi);
+      await showSiteInPageList(strapi);
       registerOwnerLabels(strapi);
     } catch (error) {
       strapi.log.error(

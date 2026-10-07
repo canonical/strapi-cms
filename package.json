@@ -12,7 +12,10 @@
     "start": "strapi start",
     "strapi": "strapi",
     "upgrade": "npx @strapi/upgrade latest",
-    "upgrade:dry": "npx @strapi/upgrade latest --dry"
+    "upgrade:dry": "npx @strapi/upgrade latest --dry",
+    "build-renderer-css": "sass --quiet --quiet-deps --style=compressed --no-source-map --load-path=node_modules --load-path=renderer/static/sass --load-path=renderer/chrome/ubuntu.com/sass renderer/chrome/ubuntu.com/sass/chrome.scss renderer/static/css/styles-ubuntu.com.css && sass --quiet --quiet-deps --style=compressed --no-source-map --load-path=node_modules --load-path=renderer/static/sass --load-path=renderer/chrome/canonical.com/sass renderer/chrome/canonical.com/sass/chrome.scss renderer/static/css/styles-canonical.com.css && sass --quiet --quiet-deps --style=compressed --no-source-map --load-path=node_modules --load-path=renderer/static/sass --load-path=renderer/chrome/jp.ubuntu.com/sass renderer/chrome/jp.ubuntu.com/sass/chrome.scss renderer/static/css/styles-jp.ubuntu.com.css && sass --quiet --quiet-deps --style=compressed --no-source-map --load-path=node_modules --load-path=renderer/static/sass --load-path=renderer/chrome/cn.ubuntu.com/sass renderer/chrome/cn.ubuntu.com/sass/chrome.scss renderer/static/css/styles-cn.ubuntu.com.css",
+    "build-renderer-js": "mkdir -p renderer/static/js/dist && cp node_modules/intl-tel-input/build/js/utils.js renderer/static/js/dist/utils.js && esbuild renderer/chrome/ubuntu.com/js/chrome.js --bundle --minify --format=iife --outfile=renderer/static/js/dist/chrome-ubuntu.com.js && esbuild renderer/chrome/canonical.com/js/chrome.js --bundle --minify --format=iife --outfile=renderer/static/js/dist/chrome-canonical.com.js && esbuild renderer/chrome/jp.ubuntu.com/js/chrome.js --bundle --minify --format=iife --outfile=renderer/static/js/dist/chrome-jp.ubuntu.com.js && esbuild renderer/chrome/cn.ubuntu.com/js/chrome.js --bundle --minify --format=iife --outfile=renderer/static/js/dist/chrome-cn.ubuntu.com.js",
+    "build-renderer": "npm run build-renderer-css && npm run build-renderer-js"
   },
   "dependencies": {
     "@strapi/database": "5.53.0",
@@ -28,9 +31,13 @@
     "vanilla-framework": "4.58.1"
   },
   "devDependencies": {
+    "@canonical/global-nav": "^3.9.0",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "esbuild": "^0.25.12",
+    "intl-tel-input": "^24.3.5",
+    "sass": "^1.105.1",
     "typescript": "^5"
   },
   "engines": {

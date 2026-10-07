@@ -1,0 +1,320 @@
+// The renderer's stylesheet.
+//
+// Vanilla Framework does the work — the section partials are Vanilla
+// patterns and expect nothing else — so this is Vanilla plus the little
+// the CMS's own chrome needs. It is built from the Strapi project's own
+// node_modules, which pins the same version the admin panel and the
+// macro manifest were built against.
+
+// `build` is Vanilla's own entry point: it imports the framework and
+// includes every pattern. Picking patterns by hand saves a little CSS
+// and costs a missing style the first time an editor uses a component
+// nobody listed, which is the worse failure of the two.
+@import "vanilla-framework/scss/build";
+
+// Contact forms
+// ===
+//
+// The phone field is an `intl-tel-input` widget: a flag dropdown with a
+// searchable country list. Its script is in the bundle, and without its
+// stylesheet the list it builds renders as a raw `<ul>` of two hundred
+// dial codes down the page. ubuntu.com imports the same file.
+@import "intl-tel-input/build/css/intlTelInput";
+
+// The widget's own stylesheet points at `../img/flags.webp`, relative to
+// the file it ships in. Inlined into this bundle that resolves to
+// /static/img/flags.webp, which is nothing — so every flag box rendered
+// blank. ubuntu.com repoints it at the CDN rather than copying the
+// sprite, and these are its rules, from `static/sass/styles.scss`.
+.iti__flag {
+  background-image: url("#{$assets-path}685bc1a3-flags.png");
+}
+
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  .iti__flag {
+    background-image: url("#{$assets-path}01807c27-flags@2x.png");
+  }
+}
+
+// The dropdown and its hover state are transparent by default, which on
+// the paper theme left the country list unreadable against the page.
+.iti__dropdown-content {
+  background-color: $colors--theme--background-default;
+}
+
+.iti__country.iti__highlight {
+  background-color: $colors--theme--background-hover;
+}
+
+.iti {
+  margin-bottom: $input-margin-bottom;
+  width: 100%;
+}
+
+//
+// The form markup is ubuntu.com's own template, so it wants ubuntu.com's
+// own form rules — `.p-modal--generated` and `.is-wide-modal` size the
+// modal, and `.p-fieldset-section` undoes the browser's fieldset border.
+// Vanilla has none of them, so without these a form renders as a
+// full-bleed box with a bordered fieldset inside it.
+//
+// These live in the shared base rather than in a site's chrome because
+// the form template is shared: all four sites render the same one.
+// `!default`, so a site that sets these first keeps its own. ubuntu.com
+// and cn.ubuntu.com do, in their vendored settings; canonical.com and
+// jp.ubuntu.com do not, and these are ubuntu.com's values.
+$grid-max-width: 80rem !default;
+$breakpoint-medium: 875px !default;
+$color-mid-light: #cdcdcd !default;
+
+@import "pattern_modals";
+@import "pattern_contact-modal";
+
+@include ubuntu-p-contact-modal;
+
+// Four rules that sit loose in ubuntu.com's own stylesheet rather than
+// in a pattern, copied here for the same reason.
+//
+// `overflow: visible` is the load-bearing one. Vanilla's base sets
+// `fieldset { overflow: auto }`, which clips anything positioned out of
+// a fieldset — and the phone field's country dropdown is positioned out
+// of one. Without this, opening it in the modal showed the search box
+// and nothing else: the list was rendered, 244 rows of it, clipped away
+// at the fieldset's bottom edge.
+fieldset {
+  border: 1px solid $color-mid-light;
+  border-radius: $sp-xx-small $sp-xx-small 0 0;
+  overflow: visible;
+}
+
+fieldset + fieldset {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-top-width: 0 !important;
+}
+
+fieldset:last-child {
+  border-bottom-left-radius: $sp-xx-small !important;
+  border-bottom-right-radius: $sp-xx-small !important;
+  border-bottom-width: 1px !important;
+}
+
+.p-fieldset-section {
+  border: none !important;
+  padding: 0 !important;
+}
+
+// Engage pages
+// ===
+//
+// The engage layout is ubuntu.com's own — a hero, then the body beside
+// the signup form — and `p-engage-page-hero`, `p-engage-form` and the
+// rest are its own classes, not Vanilla's. Without them the form column
+// loses its sticky scrolling and the hero its breakpoint rules.
+
+@import "pattern_engage";
+
+@include ubuntu-p-engage;
+@include ubuntu-p-engage-form;
+
+// The form follows the scroll, then pins once its end is in view.
+//
+// `.p-engage-form` is `position: sticky`, which pins it to the top of
+// the screen. That works until the form is taller than the viewport, at
+// which point its last fields sit permanently below the fold and the
+// submit button cannot be reached. ubuntu.com's answer is
+// `.is-scrollable`: give the column its own `max-height` and an inner
+// scrollbar, so the form is reachable but cropped, with a second
+// scrollbar beside the page's own.
+//
+// This does it without cropping anything. A sticky element pins when its
+// `top` edge reaches the given offset — so for a form taller than the
+// screen, the offset is set *negative*, to `viewport - form height`. The
+// form then scrolls up with the page until its bottom edge comes level
+// with the bottom of the screen, and pins there while the body carries
+// on. Nothing is hidden and there is no scrollbar inside the column.
+//
+// The offset is a custom property because only the browser knows how
+// tall the form ends up; the script below sets it, and the fallback is
+// ubuntu.com's own top offset, used whenever the form does fit.
+.p-engage-form {
+  max-height: none;
+  overflow-y: visible;
+  top: var(--engage-form-top, #{$spv--strip-regular});
+}
+
+// The CMS's own chrome
+// ===
+//
+// Deliberately small. The header and footer exist so a CMS page is not
+// a bare document; they are not an attempt to reproduce four sites'
+// navigation, and anything that grows here should probably be a Vanilla
+// pattern instead.
+
+$cms-header-height: 3rem;
+
+:root {
+  --cms-chrome-bg: #262626;
+  --cms-chrome-fg: #f7f7f7;
+  --cms-chrome-accent: #e95420; // Ubuntu orange
+}
+
+[data-theme="canonical"] {
+  --cms-chrome-accent: #772953; // Canonical aubergine
+}
+
+.cms-header {
+  background-color: var(--cms-chrome-bg);
+  color: var(--cms-chrome-fg);
+
+  &__inner {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 0 auto;
+    max-width: 72rem;
+    min-height: $cms-header-height;
+    padding: 0 1rem;
+  }
+
+  &__brand {
+    align-items: center;
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  &__logo {
+    display: block;
+    height: 1.5rem;
+    width: auto;
+  }
+
+  &__wordmark {
+    color: var(--cms-chrome-fg);
+    font-weight: 550;
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  &__item {
+    margin: 0;
+  }
+
+  &__link {
+    border-bottom: 2px solid transparent;
+    color: var(--cms-chrome-fg);
+    display: inline-block;
+    padding: 0.75rem 0;
+    text-decoration: none;
+
+    &:hover {
+      border-bottom-color: rgba(255, 255, 255, 0.45);
+    }
+
+    &.is-current {
+      border-bottom-color: var(--cms-chrome-accent);
+    }
+  }
+
+  // The toggle only exists below the breakpoint; above it the links are
+  // always shown, so it would be a control for nothing.
+  &__toggle {
+    background: none;
+    border: 0;
+    color: inherit;
+    display: none;
+    margin-left: auto;
+    padding: 0.5rem;
+  }
+
+  &__bars,
+  &__bars::before,
+  &__bars::after {
+    background-color: currentcolor;
+    display: block;
+    height: 2px;
+    width: 1.25rem;
+  }
+
+  &__bars::before,
+  &__bars::after {
+    content: "";
+    position: relative;
+  }
+
+  &__bars::before {
+    top: -6px;
+  }
+
+  &__bars::after {
+    top: 4px;
+  }
+}
+
+@media (max-width: 619px) {
+  .cms-header__toggle {
+    display: block;
+  }
+
+  .cms-header__links {
+    flex-basis: 100%;
+    flex-direction: column;
+    display: none;
+
+    &.is-open {
+      display: flex;
+    }
+  }
+}
+
+.cms-footer {
+  background-color: var(--cms-chrome-bg);
+  color: var(--cms-chrome-fg);
+  margin-top: 4rem;
+  padding: 2rem 1rem;
+
+  a {
+    color: var(--cms-chrome-fg);
+  }
+
+  &__inner {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    margin: 0 auto;
+    max-width: 72rem;
+  }
+
+  &__heading {
+    font-size: 0.875rem;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  &__legal {
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 0.875rem;
+    margin: 2rem auto 0;
+    max-width: 72rem;
+    padding-top: 1rem;
+  }
+
+  &__source {
+    opacity: 0.7;
+  }
+}

@@ -1,6 +1,7 @@
 import type { Core } from "@strapi/strapi";
 
 import { REVIEW_ACTION } from "../review";
+import { DEFAULT_SITE } from "../sites";
 
 /**
  * Bubbles: which part of the site a page belongs to, and who may edit it.
@@ -163,11 +164,12 @@ export const reconcileBubbleForRoute = async (
 
   const row = (await strapi.db.query(PAGE_UID).findOne({
     where: { id },
-    select: ["id", "route", "bubble_slug"],
+    select: ["id", "route", "bubble_slug", "site"],
     populate: ["bubble"],
   })) as {
     route?: string;
     bubble_slug?: string | null;
+    site?: string | null;
     bubble?: { id?: number; slug?: string };
   } | null;
 
@@ -175,13 +177,19 @@ export const reconcileBubbleForRoute = async (
     return false;
   }
 
-  const owner = await bubbleForRoute(strapi, row.route);
+  // The page's own site is the input here, not the output: it says
+  // which of the bubbles matching this route is the right one. A page
+  // whose site was never set falls back to the default rather than
+  // being silently moved to whichever site happens to claim the prefix.
+  const site = row.site ?? DEFAULT_SITE;
+  const owner = await bubbleForRoute(strapi, row.route, site);
   const wantedId = owner?.id ?? null;
   const wantedSlug = owner?.slug ?? null;
 
   if (
     (row.bubble?.id ?? null) === wantedId &&
-    (row.bubble_slug ?? null) === wantedSlug
+    (row.bubble_slug ?? null) === wantedSlug &&
+    (row.site ?? null) === site
   ) {
     return false;
   }
@@ -192,9 +200,11 @@ export const reconcileBubbleForRoute = async (
   };
 
   const column = meta.attributes.bubble_slug?.columnName ?? "bubble_slug";
+  const siteColumn = meta.attributes.site?.columnName ?? "site";
 
   await strapi.db.connection(meta.tableName).where({ id }).update({
     [column]: wantedSlug,
+    [siteColumn]: site,
   });
 
   // The relation lives in its own table, so it is set there directly
@@ -343,13 +353,20 @@ export const syncBubbleRoles = async (strapi: Core.Strapi) => {
       // Named after the path rather than the bubble, because that is
       // what a role is about: "/pro - edit" says what it covers without
       // needing to know that /pro is called Ubuntu Pro.
-      const name = `${bubble.prefix} - ${capability.name}`;
+      //
+      // The site is part of the name because a prefix is only unique
+      // per site: ubuntu.com and canonical.com both have a /ceph, and
+      // Strapi refuses two roles with the same name — so without this
+      // the second bubble's roles were never created, and nobody could
+      // be given access to it.
+      const where = `${bubble.prefix} on ${bubble.site}`;
+      const name = `${where} - ${capability.name}`;
       const description =
         capability.name === "owner"
-          ? `Owns the pages under ${bubble.prefix} (${bubble.name}). ` +
+          ? `Owns the pages under ${where} (${bubble.name}). ` +
             `A change there cannot be published until one of them has ` +
             `approved it. Granted on the bubble, not here.`
-          : `Can ${capability.name} pages under ${bubble.prefix} ` +
+          : `Can ${capability.name} pages under ${where} ` +
             `(${bubble.name}). Granted on the bubble, not here.`;
 
       let role = await strapi.db
@@ -472,11 +489,29 @@ export const bubblePrefixes = async (strapi: Core.Strapi) =>
  * The longest matching prefix wins, so a bubble at /pro/enterprise
  * takes precedence over one at /pro for a page beneath it.
  */
+/**
+ * The bubble a page at `route` belongs to, on `site`.
+ *
+ * The site is half the question. A prefix is unique per site, not
+ * globally, so /ceph/x may match a bubble on ubuntu.com and another on
+ * canonical.com; without the site this returned whichever happened to
+ * have the longer prefix, which for two equal prefixes was arbitrary.
+ *
+ * Narrowing to the site first means the longest-prefix rule only ever
+ * chooses between bubbles of the same site, which is what it was
+ * written for: /pro/dashboard belongs to /pro rather than to /.
+ *
+ * Passing no site matches across every site. That is for callers who
+ * only want to know whether *any* bubble claims a route — the route
+ * check the website does — and never for deciding a page's bubble.
+ */
 export const bubbleForRoute = async (
   strapi: Core.Strapi,
-  route: string
+  route: string,
+  site?: string
 ): Promise<Bubble | null> => {
   const owners = (await cachedBubbles(strapi))
+    .filter((bubble) => !site || bubble.site === site)
     .filter(
       (bubble) =>
         typeof bubble.prefix === "string" &&
@@ -517,7 +552,6 @@ export const ownersOfBubble = async (
   return strapi.db.query("admin::user").findMany({
     where: { roles: { id: role.id }, isActive: true },
     select: ["id", "email", "firstname", "lastname"],
-    limit: -1,
   });
 };
 

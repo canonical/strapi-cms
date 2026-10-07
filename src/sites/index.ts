@@ -14,7 +14,12 @@ import type { Core } from "@strapi/strapi";
  * a page would have to carry its own site at that point.
  */
 
-export const SITES = ["ubuntu.com", "canonical.com"] as const;
+export const SITES = [
+  "ubuntu.com",
+  "canonical.com",
+  "jp.ubuntu.com",
+  "cn.ubuntu.com",
+] as const;
 
 export type Site = (typeof SITES)[number];
 
@@ -29,11 +34,23 @@ export const DEFAULT_SITE: Site = "ubuntu.com";
 const URL_VARIABLES: Record<Site, string[]> = {
   "ubuntu.com": ["UBUNTU_COM_URL", "WEBSITE_URL"],
   "canonical.com": ["CANONICAL_COM_URL"],
+  "jp.ubuntu.com": ["JP_UBUNTU_COM_URL"],
+  "cn.ubuntu.com": ["CN_UBUNTU_COM_URL"],
 };
 
+/**
+ * Where each site is when nothing says otherwise.
+ *
+ * One renderer serves all four, so these differ only by host — it reads
+ * the Host header to decide which site is being asked for. The
+ * ubuntu.com fallback stays on 8001 because an existing checkout runs
+ * its own Flask app there and expects to keep being the one asked.
+ */
 const FALLBACKS: Record<Site, string> = {
   "ubuntu.com": "http://localhost:8001",
   "canonical.com": "http://localhost:8002",
+  "jp.ubuntu.com": "http://localhost:8067",
+  "cn.ubuntu.com": "http://localhost:8067",
 };
 
 export const isSite = (value: unknown): value is Site =>
@@ -52,19 +69,24 @@ export const siteUrl = (site: Site): string => {
 };
 
 /**
- * A prefix belongs to one bubble across every site.
+ * A prefix belongs to one bubble *per site*.
  *
- * Without this a page at /ceph/x could belong to a Ceph bubble on
- * either site, and nothing but the route is consulted to tell them
- * apart.
+ * The same section can exist on more than one website — /ceph is a
+ * section of ubuntu.com and of canonical.com — so the prefix alone no
+ * longer names a bubble. The pair does.
+ *
+ * What follows from that: a route is no longer enough to work out which
+ * bubble a page is in, because two bubbles may match it. The page says
+ * which site it is for, and the pair decides. See the page lifecycle.
  */
 export const assertPrefixIsFree = async (
   strapi: Core.Strapi,
   prefix: string,
+  site: string,
   documentId?: string
 ) => {
   const rows = (await strapi.db.query("api::bubble.bubble").findMany({
-    where: { prefix },
+    where: { prefix, site },
     select: ["documentId", "prefix", "site"],
   })) as { documentId: string; prefix: string; site: string }[];
 
@@ -77,10 +99,10 @@ export const assertPrefixIsFree = async (
   const { errors } = require("@strapi/utils");
 
   throw new errors.ApplicationError(
-    `A bubble on ${clash.site} already covers ${prefix}. A prefix can ` +
-      `belong to one bubble only: a page's route is what decides which ` +
-      `bubble, and so which site, it belongs to.`,
-    { prefix }
+    `A bubble on ${site} already covers ${prefix}. One bubble per ` +
+      `prefix per site — another site may have its own ${prefix}, but ` +
+      `${site} cannot have two.`,
+    { prefix, site }
   );
 };
 
