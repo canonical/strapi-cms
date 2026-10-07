@@ -10,6 +10,7 @@ import { registerScheduledPublishing } from "./publishing";
 import {
   hideInternalFields,
   placeEngageSections,
+  showSiteInPageList,
   placeOwnerWithSettings,
   registerOwnerLabels,
 } from "./layout";
@@ -270,6 +271,7 @@ export default {
       await hideInternalFields(strapi);
       await placeOwnerWithSettings(strapi);
       await placeEngageSections(strapi);
+      await showSiteInPageList(strapi);
       registerOwnerLabels(strapi);
     } catch (error) {
       strapi.log.error(

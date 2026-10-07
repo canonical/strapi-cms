@@ -73,22 +73,59 @@ const documentIdOf = async (event: any): Promise<string | undefined> => {
   return row?.documentId;
 };
 
+/**
+ * Which site this write leaves the bubble on.
+ *
+ * A prefix is unique per site, so the check needs both — and an update
+ * that touches only the prefix carries no site, which has to be read
+ * from the row as it stands.
+ */
+const siteOf = async (event: any): Promise<string | undefined> => {
+  if (event.params?.data?.site) {
+    return event.params.data.site;
+  }
+
+  const id = event.params?.where?.id;
+
+  if (!id) {
+    return undefined;
+  }
+
+  const row = (await strapi.db.query("api::bubble.bubble").findOne({
+    where: { id },
+    select: ["site"],
+  })) as { site?: string } | null;
+
+  return row?.site;
+};
+
 export default {
   async beforeCreate(event: any) {
     validate(event.params.data);
 
-    if (event.params.data?.prefix) {
-      await assertPrefixIsFree(strapi, event.params.data.prefix);
+    const { prefix, site } = event.params.data ?? {};
+
+    if (prefix && site) {
+      await assertPrefixIsFree(strapi, prefix, site);
     }
   },
 
   async beforeUpdate(event: any) {
     validate(event.params.data);
 
-    if (event.params.data?.prefix) {
+    const prefix = event.params.data?.prefix;
+
+    if (!prefix) {
+      return;
+    }
+
+    const site = await siteOf(event);
+
+    if (site) {
       await assertPrefixIsFree(
         strapi,
-        event.params.data.prefix,
+        prefix,
+        site,
         await documentIdOf(event)
       );
     }

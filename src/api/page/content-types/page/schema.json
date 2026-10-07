@@ -18,9 +18,8 @@
     },
     "route": {
       "type": "string",
-      "unique": true,
       "regex": "^/[a-z0-9][a-z0-9\\-]*(/[a-z0-9][a-z0-9\\-]*)*$",
-      "description": "The path this page is served at, e.g. /engage/open-source-report. Lowercase, no trailing slash."
+      "description": "The path this page is served at, e.g. /engage/open-source-report. Lowercase, no trailing slash. Unique per site rather than globally: two websites may both have a /ceph/overview. The pair is checked in the lifecycle, because a database unique index cannot span two columns here."
     },
     "bubble": {
       "type": "relation",
@@ -43,6 +42,18 @@
         }
       },
       "description": "The bubble's slug, copied from the relation on save. Permission conditions cannot read through a relation (see the page lifecycles), so the check needs it here."
+    },
+    "site": {
+      "type": "enumeration",
+      "enum": [
+        "ubuntu.com",
+        "canonical.com",
+        "jp.ubuntu.com",
+        "cn.ubuntu.com"
+      ],
+      "default": "ubuntu.com",
+      "required": true,
+      "description": "Which website this page is published to. Chosen, not derived: a prefix can belong to a bubble on more than one site, so the route alone cannot say. The bubble is then worked out from the route and this together."
     },
     "owner": {
       "type": "relation",

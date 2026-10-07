@@ -21,16 +21,33 @@ const UID = "api::page.page" as const;
 const { ApplicationError } = errors;
 
 /**
- * Which site a route belongs to, through the bubble that owns it.
+ * Which site this write leaves the page on.
  *
- * A route outside every bubble has no site of its own, so it falls back
- * to the default — it is nobody's section, and the check it is used for
- * is only about whether the site already serves that path.
+ * The page carries its own site now, so this is the page's answer and
+ * not the bubble's. An update that does not touch the field carries no
+ * site, which has to be read from the row as it stands; a create that
+ * omits it takes the schema default.
  */
-const siteForRoute = async (route: string): Promise<Site> => {
-  const owner = await bubbleForRoute(strapi, route);
+const siteOfPage = async (
+  data: any,
+  documentId?: string
+): Promise<Site> => {
+  if (isSite(data?.site)) {
+    return data.site;
+  }
 
-  return isSite(owner?.site) ? owner.site : DEFAULT_SITE;
+  if (documentId) {
+    const row = (await strapi.db.query(UID).findOne({
+      where: { documentId },
+      select: ["site"],
+    })) as { site?: string } | null;
+
+    if (isSite(row?.site)) {
+      return row.site;
+    }
+  }
+
+  return DEFAULT_SITE;
 };
 
 const enforceWebsiteCheck = () =>
@@ -46,8 +63,7 @@ const enforceWebsiteCheck = () =>
  * develops locally) this warns and lets the save through: the CMS should
  * not be unusable because the site is down.
  */
-const checkWithWebsite = async (route: string) => {
-  const site = await siteForRoute(route);
+const checkWithWebsite = async (route: string, site: Site) => {
   const url =
     `${siteUrl(site)}/_cms/route-check?path=${encodeURIComponent(route)}`;
 
@@ -92,7 +108,7 @@ const checkWithWebsite = async (route: string) => {
  * changes, so an edit is live without waiting out the cache TTL. Best
  * effort: a failure here must never fail the save.
  */
-const purgeWebsiteCache = async (route?: string) => {
+const purgeWebsiteCache = async (route?: string, site?: Site) => {
   const secret = process.env.CACHE_PURGE_SECRET;
 
   if (!secret) {
@@ -100,9 +116,11 @@ const purgeWebsiteCache = async (route?: string) => {
   }
 
   try {
-    const site = await siteForRoute(route ?? "");
+    // The caller knows which site the page was on; a purge with no page
+    // behind it clears the default.
+    const target = isSite(site) ? site : DEFAULT_SITE;
 
-    await fetch(`${siteUrl(site)}/_cms/cache/purge`, {
+    await fetch(`${siteUrl(target)}/_cms/cache/purge`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -126,9 +144,13 @@ const purgeWebsiteCache = async (route?: string) => {
  * document service's draft/published filtering would report that row as a
  * different page and refuse every publish.
  */
-const assertRouteIsFree = async (route: string, documentId?: string) => {
+const assertRouteIsFree = async (
+  route: string,
+  site: Site,
+  documentId?: string
+) => {
   const rows = await strapi.db.query(UID).findMany({
-    where: { route },
+    where: { route, site },
     select: ["id", "documentId"],
   });
 
@@ -136,8 +158,10 @@ const assertRouteIsFree = async (route: string, documentId?: string) => {
 
   if (clash) {
     throw new ApplicationError(
-      `Another page in the CMS already uses the route ${route}.`,
-      { route }
+      `Another page on ${site} already uses the route ${route}. ` +
+        `Another site may have its own ${route}, but ${site} cannot ` +
+        `have two.`,
+      { route, site }
     );
   }
 };
@@ -195,11 +219,19 @@ const resolveDocumentId = async (event: any): Promise<string | undefined> => {
  * it in memory against the fetched entity, where relations are not
  * populated, so `bubble.slug` is always undefined there.
  */
-const applyBubbleFromRoute = async (data: any, route: string) => {
-  const owner = await bubbleForRoute(strapi, route);
+const applyBubbleFromRoute = async (
+  data: any,
+  route: string,
+  site: Site
+) => {
+  const owner = await bubbleForRoute(strapi, route, site);
 
   data.bubble = owner ? owner.id : null;
   data.bubble_slug = owner ? owner.slug : null;
+  // Written back so it is always set, including on a create that left
+  // it out. It is the page's own answer, not the bubble's — a route in
+  // no bubble still belongs to a site.
+  data.site = site;
 };
 
 /** Strapi's code for the role that holds everything. */
@@ -405,16 +437,19 @@ const applyRouteRules = async (event: any, isCreate: boolean) => {
 
   data.route = route;
 
-  // Whoever the route puts it under owns it, whatever the write said.
-  await applyBubbleFromRoute(data, route);
+  const site = await siteOfPage(data, documentId);
+
+  // The route and the site together decide the bubble, whatever the
+  // write said about it.
+  await applyBubbleFromRoute(data, route, site);
 
   // An update whose document could not be identified (a bulk write, say)
   // is left to Strapi's own unique validation rather than refused here.
   if (isCreate || documentId) {
-    await assertRouteIsFree(route, documentId);
+    await assertRouteIsFree(route, site, documentId);
   }
 
-  await checkWithWebsite(route);
+  await checkWithWebsite(route, site);
 };
 
 export default {
@@ -446,7 +481,7 @@ export default {
     }
   },
   async afterCreate(event: any) {
-    await purgeWebsiteCache(event.result?.route);
+    await purgeWebsiteCache(event.result?.route, event.result?.site);
     await reconcileBubbleForRoute(strapi, event.result?.id);
 
     // A row created with publishedAt set is a publish: the document
@@ -461,7 +496,7 @@ export default {
     await requestOwnerReviewFor(strapi, event.result?.documentId);
   },
   async afterUpdate(event: any) {
-    await purgeWebsiteCache(event.result?.route);
+    await purgeWebsiteCache(event.result?.route, event.result?.site);
     await reconcileBubbleForRoute(strapi, event.result?.id);
 
     // A publish writes a second row rather than updating the draft, so
@@ -470,7 +505,7 @@ export default {
     await requestOwnerReviewFor(strapi, event.result?.documentId);
   },
   async afterDelete(event: any) {
-    await purgeWebsiteCache(event.result?.route);
+    await purgeWebsiteCache(event.result?.route, event.result?.site);
 
     // Neither of these cascades: both point at the page by documentId.
     await deleteCommentsFor(strapi, event.result?.documentId);

@@ -26,18 +26,18 @@
         "cn.ubuntu.com"
       ],
       "default": "ubuntu.com",
-      "description": "Which site this bubble's pages belong to. A page's site follows from its route, through the bubble that owns that route."
+      "description": "Which website this bubble's pages belong to. Half of the bubble's identity: a prefix alone no longer names one.",
+      "required": true
     },
     "slug": {
       "type": "string",
       "unique": true,
       "regex": "^[a-z0-9][a-z0-9-]*$",
-      "description": "Names the admin role for this bubble, e.g. \"pro\""
+      "description": "Still globally unique, even though prefixes are not: the admin roles are named bubble:<slug>:<capability>, so two bubbles sharing a slug would share their permissions. Two /ceph bubbles need two slugs, e.g. ceph and ceph-canonical."
     },
     "prefix": {
       "type": "string",
-      "unique": true,
-      "description": "Where its pages live, e.g. \"/pro\""
+      "description": "The path this bubble owns, e.g. /pro. Unique per site, not globally: the same section can exist on more than one website, so /ceph may be a bubble on ubuntu.com and another on canonical.com. The pair is checked in the lifecycle, because a database unique index cannot span two columns here."
     },
     "pages": {
       "type": "relation",

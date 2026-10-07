@@ -467,11 +467,12 @@ export interface ApiBubbleBubble extends Struct.CollectionTypeSchema {
       Schema.Attribute.Private;
     name: Schema.Attribute.String;
     pages: Schema.Attribute.Relation<'oneToMany', 'api::page.page'>;
-    prefix: Schema.Attribute.String & Schema.Attribute.Unique;
+    prefix: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     site: Schema.Attribute.Enumeration<
       ['ubuntu.com', 'canonical.com', 'jp.ubuntu.com', 'cn.ubuntu.com']
     > &
+      Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'ubuntu.com'>;
     slug: Schema.Attribute.String & Schema.Attribute.Unique;
     updatedAt: Schema.Attribute.DateTime;
@@ -854,7 +855,7 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
       Schema.Attribute.SetMinMaxLength<{
         maxLength: 64;
       }>;
-    route: Schema.Attribute.String & Schema.Attribute.Unique;
+    route: Schema.Attribute.String;
     sections: Schema.Attribute.DynamicZone<
       [
         'vanilla.hero',
@@ -895,6 +896,11 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
     show_footer: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     show_navigation: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<true>;
+    site: Schema.Attribute.Enumeration<
+      ['ubuntu.com', 'canonical.com', 'jp.ubuntu.com', 'cn.ubuntu.com']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'ubuntu.com'>;
     theme: Schema.Attribute.Enumeration<['default', 'paper', 'dark']> &
       Schema.Attribute.DefaultTo<'default'>;
     title: Schema.Attribute.String;

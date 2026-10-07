@@ -69,19 +69,24 @@ export const siteUrl = (site: Site): string => {
 };
 
 /**
- * A prefix belongs to one bubble across every site.
+ * A prefix belongs to one bubble *per site*.
  *
- * Without this a page at /ceph/x could belong to a Ceph bubble on
- * either site, and nothing but the route is consulted to tell them
- * apart.
+ * The same section can exist on more than one website — /ceph is a
+ * section of ubuntu.com and of canonical.com — so the prefix alone no
+ * longer names a bubble. The pair does.
+ *
+ * What follows from that: a route is no longer enough to work out which
+ * bubble a page is in, because two bubbles may match it. The page says
+ * which site it is for, and the pair decides. See the page lifecycle.
  */
 export const assertPrefixIsFree = async (
   strapi: Core.Strapi,
   prefix: string,
+  site: string,
   documentId?: string
 ) => {
   const rows = (await strapi.db.query("api::bubble.bubble").findMany({
-    where: { prefix },
+    where: { prefix, site },
     select: ["documentId", "prefix", "site"],
   })) as { documentId: string; prefix: string; site: string }[];
 
@@ -94,10 +99,10 @@ export const assertPrefixIsFree = async (
   const { errors } = require("@strapi/utils");
 
   throw new errors.ApplicationError(
-    `A bubble on ${clash.site} already covers ${prefix}. A prefix can ` +
-      `belong to one bubble only: a page's route is what decides which ` +
-      `bubble, and so which site, it belongs to.`,
-    { prefix }
+    `A bubble on ${site} already covers ${prefix}. One bubble per ` +
+      `prefix per site — another site may have its own ${prefix}, but ` +
+      `${site} cannot have two.`,
+    { prefix, site }
   );
 };
 

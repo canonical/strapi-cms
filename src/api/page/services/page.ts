@@ -9,17 +9,20 @@ const UID = "api::page.page" as const;
 /**
  * Narrow a lookup to one site.
  *
- * A page carries a bubble, and the bubble carries the site — a page has
- * no site of its own, because its route is what decides its bubble and
- * so which site it belongs to. One renderer now serves four sites from
- * one Strapi, so "the page at /blog" is no longer a complete question:
- * without this, ubuntu.com and canonical.com would be served each
- * other's pages wherever their route spaces overlap.
+ * Reads the page's own `site`, not the bubble's. The two agree — the
+ * lifecycle writes the column whenever the page is saved — but the page
+ * is the authority: an editor chooses the site, and the bubble is then
+ * worked out from the route and that choice together. A page whose
+ * route falls outside every bubble still belongs to a site.
+ *
+ * This matters more than it used to. A route is only unique per site
+ * now, so two pages really can share one, and "the page at /blog" is
+ * not a complete question without the site.
  *
  * Asking for no site means asking for any, which is what the ubuntu.com
  * app has always done and keeps doing.
  */
-const onSite = (site?: Site) => (site ? { bubble: { site } } : {});
+const onSite = (site?: Site) => (site ? { site } : {});
 
 export default factories.createCoreService(UID, ({ strapi }) => ({
   /**
