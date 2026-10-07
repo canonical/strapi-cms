@@ -25,7 +25,7 @@ import flask
 import jinja2
 
 # Local
-from renderer import chrome, drafts, sites
+from renderer import chrome, drafts, sites, sso
 from renderer.api import build_api
 from renderer.content import normalise_page
 from renderer.engage import CMSEngagePages, metadata_from_document
@@ -97,6 +97,11 @@ def build_app():
     _install_template_helpers(app)
     _install_request_hooks(app)
     _install_routes(app, strapi_api, engage)
+
+    # Ubuntu SSO for the CMS, if a shared secret is configured. Logs and
+    # carries on when it is not: the renderer's own job is serving
+    # pages, and that does not depend on anyone being signed in.
+    sso.register(app)
 
     return app
 

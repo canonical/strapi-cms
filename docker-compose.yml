@@ -67,6 +67,18 @@ services:
       JWT_SECRET: ${JWT_SECRET:-devJwtSecret}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-devEncryptionKeyChangeMe0000000000}
       PREVIEW_TOKEN: ${STRAPI_PREVIEW_TOKEN:-insecure_dev_preview_token}
+      # Ubuntu SSO for the admin. Strapi redirects to WEBSITE_URL's
+      # /_cms/sso/start and believes the assertion it signs with the
+      # shared secret — so both halves must carry the same one, and SSO
+      # is off until they do. The default here is a development value
+      # and is not a secret.
+      CMS_SSO_SECRET: ${CMS_SSO_SECRET:-insecure_dev_sso_secret}
+      # Where the login lives. The renderer serves it now, for every
+      # site, so this is the renderer rather than any one website.
+      WEBSITE_URL: ${RENDERER_PUBLIC_URL:-http://localhost:8067}
+      # How the browser reaches Strapi, used to build the callback the
+      # assertion is bound to.
+      STRAPI_PUBLIC_URL: ${STRAPI_ADMIN_BACKEND_URL:-http://localhost:1337}
       # Seeds the example bubbles and pages, per route, skipping any that
       # already exist — so a fresh stack has something on both ubuntu.com
       # and canonical.com to look at, and an existing one is untouched.
@@ -103,6 +115,9 @@ services:
       # Which site a request with no recognisable Host is for. Every
       # request from a browser pointed at localhost:8067 is one of those.
       DEFAULT_SITE: ${DEFAULT_SITE:-ubuntu.com}
+      CMS_SSO_SECRET: ${CMS_SSO_SECRET:-insecure_dev_sso_secret}
+      # Signs the Flask session the SSO login is held in. A new value
+      # signs everyone out, so it is set rather than generated per boot.
       SECRET_KEY: ${RENDERER_SECRET_KEY:-dev-renderer-secret}
       PORT: 8067
     ports:

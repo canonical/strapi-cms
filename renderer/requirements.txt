@@ -17,6 +17,11 @@ markdown==3.8.1
 beautifulsoup4==4.12.3
 nh3==0.3.6
 
+# Ubuntu SSO for the CMS admin: OpenID 2.0 against login.ubuntu.com.
+# Only needed when CMS_SSO_SECRET is set; the renderer logs and carries
+# on without it.
+Flask-OpenID==1.3.1
+
 # `cms_image` hands images to this when a section asks for a responsive
 # one; without it the macro falls back to a plain <img>.
 canonicalwebteam.image-template==1.10.0
