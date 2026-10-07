@@ -1,0 +1,28 @@
+{#
+  The site footer: the link groups from renderer/sites.yaml, plus the
+  notice that says where the page came from.
+#}
+<footer class="cms-footer" data-nosnippet>
+  <div class="cms-footer__inner">
+    {% for group in site.footer or [] %}
+      <div class="cms-footer__group">
+        <h2 class="cms-footer__heading">{{ group.title }}</h2>
+        <ul class="cms-footer__list">
+          {% for link in group.links or [] %}
+            <li>
+              <a class="cms-footer__link" href="{{ link.url }}">{{ link.title }}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="cms-footer__legal">
+    <p>
+      &copy; {{ now.year }} Canonical Ltd. Ubuntu and Canonical are
+      registered trademarks of Canonical Ltd.
+    </p>
+    <p class="cms-footer__source">Published from the Canonical CMS for {{ site.name }}.</p>
+  </div>
+</footer>

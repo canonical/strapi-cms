@@ -1,0 +1,60 @@
+{#
+  A page authored in Strapi.
+
+  The page is a list of sections, each one a Vanilla Framework pattern.
+  renderer/content.py decides which partial renders each section, so the
+  component name from the API never reaches this include path.
+
+  This is ubuntu.com's `templates/_cms/page.html` with one change: it
+  extends the CMS's own chrome rather than a particular site's base, so
+  the same template serves all four.
+#}
+
+{% extends "_chrome/base.html" %}
+
+{% block title %}{{ page.seo.title }}{% endblock %}
+
+{% block meta_description %}{{ page.seo.description }}{% endblock meta_description %}
+
+{% block meta_image %}{{ page.seo.image }}{% endblock meta_image %}
+
+{% block canonical_url %}{{ page.seo.canonical_url or request.url }}{% endblock canonical_url %}
+
+{% block body_class %}{{ page.body_class }}{% endblock body_class %}
+
+{% block head_extra %}
+  {% if page.is_preview %}
+    {# Talks to Strapi's preview panel, so edits refresh the frame. #}
+    <script nonce="{{ csp_nonce }}"
+            src="{{ versioned_static('js/src/cms-preview.js') }}"
+            defer></script>
+  {% endif %}
+{% endblock head_extra %}
+
+{% block extra_metatags %}
+  {% if page.seo.no_index or page.is_draft %}<meta name="robots" content="noindex, nofollow" />{% endif %}
+{% endblock extra_metatags %}
+
+{% block outer_content %}
+
+  {% if page.is_draft %}
+    <div class="u-fixed-width">
+      <div class="p-notification--caution">
+        <div class="p-notification__content">
+          <p class="p-notification__message">
+            This is an unpublished draft, visible because of the preview link. It is not indexed and not live.
+          </p>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  {% for section in page.sections %}
+    {# Only in a framed preview: gives a review comment something to point
+       at. The live page keeps its sections as direct children. #}
+    {% if page.is_preview %}<div data-cms-section="{{ section.position }}">{% endif %}
+    {% include section.template %}
+    {% if page.is_preview %}</div>{% endif %}
+  {% endfor %}
+
+{% endblock outer_content %}

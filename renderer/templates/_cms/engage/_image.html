@@ -1,0 +1,8 @@
+{# engage.image — a picture with an optional caption #}
+<div class="p-image-container{% if block.is_cover %} is-cover{% endif %}">
+  <img class="p-image-container__image"
+       src="{{ block.url }}"
+       alt="{{ block.alt or '' }}"
+       loading="lazy" />
+</div>
+{% if block.caption %}<p class="u-text--muted">{{ block.caption }}</p>{% endif %}

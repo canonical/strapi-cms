@@ -1,0 +1,22 @@
+{#
+  vanilla.contact-form — a Marketo form authored in the CMS.
+
+  The form arrives already in the shape the site's own renderer reads,
+  so this hands it straight to the same template a hand-written page
+  uses. Nothing about the markup, the Marketo ids or the honeypots is
+  reimplemented here.
+#}
+{% set block = section.data %}
+
+{% if block.form %}
+  <div {% if block.anchor %}id="{{ block.anchor }}"{% endif %}>
+    {% with formId = block.form.formId,
+            formData = block.form.formData,
+            fieldsets = block.form.fieldsets,
+            isModal = block.form.isModal,
+            modalId = block.form.modalId,
+            path = page.route %}
+      {% include "shared/forms/_form-template.html" %}
+    {% endwith %}
+  </div>
+{% endif %}

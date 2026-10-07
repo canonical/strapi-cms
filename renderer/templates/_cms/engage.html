@@ -1,0 +1,208 @@
+{#
+  An engage page authored in Strapi.
+
+  The layout is ubuntu.com's own `templates/engage/base.html`, reproduced
+  grid class for grid class: a hero with the resource image beside the
+  title, then a two-column row with the body on the left and the signup
+  form on the right. That form is the point of an engage page — it is a
+  gated resource, and a page without it asks the reader for nothing.
+
+  `metadata` is still the flat dict the Discourse parser produced — same
+  keys, same comma-joined strings — because keeping its shape is what let
+  the CMS replace Discourse one page at a time. renderer/engage.py
+  renders the body from its blocks and hands it over as `body_html`,
+  already sanitised.
+
+  What is deliberately not here: the "Additional resources" block, which
+  needs the related-pages lookup the website does, and the Discourse
+  `topic_path` meta tag, which names a forum topic a CMS page does not
+  have.
+#}
+
+{% extends "_chrome/base.html" %}
+
+{% block title %}{{ metadata["topic_name"] }}{% endblock %}
+
+{% block meta_description %}{{ metadata.get("subtitle") or site.tagline or "" }}{% endblock %}
+
+{# `or ""` matters: `.get` returns Python's None for a missing key, and
+   Jinja prints that as the word "None", which then became the og:image. #}
+{% block meta_image %}{{ metadata.get("meta_image") or metadata.get("image") or "" }}{% endblock %}
+
+{% block body_class %}is-paper{% endblock %}
+
+{% block extra_metatags %}
+  {% if is_draft %}<meta name="robots" content="noindex, nofollow" />{% endif %}
+  {% if metadata.get("active") == "false" %}<meta name="robots" content="nofollow" />{% endif %}
+{% endblock %}
+
+{% block outer_content %}
+
+  {% if is_draft %}
+    <div class="u-fixed-width">
+      <div class="p-notification--caution">
+        <div class="p-notification__content">
+          <p class="p-notification__message">
+            This is an unpublished draft, visible because of the preview link. It is not indexed and not live.
+          </p>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <span id="publish_date" class="u-hide">{{ metadata.get("publish_date", "") }}</span>
+  <span id="created_date" class="u-hide">{{ metadata.get("created_at", "") }}</span>
+
+  <section class="p-section--hero">
+    <div class="grid-row">
+      <div class="grid-col-2 u-hide--small u-hide--medium">
+        {% if metadata.get("image") %}
+          <div class="p-image-container--3-2 p-engage-image-container{% if metadata.get('banner_class') == 'dark' %} p-engage-image-container--dark{% endif %}">
+            <img class="p-image-container__image u-no-margin--top"
+                 src="{{ metadata['image'] }}"
+                 alt=""
+                 {% if metadata.get("image_width") %}width="{{ metadata['image_width'] }}"{% endif %}
+                 {% if metadata.get("image_height") %}height="{{ metadata['image_height'] }}"{% endif %} />
+          </div>
+        {% endif %}
+      </div>
+      <div class="grid-col-4">
+        <div class="p-section--shallow p-engage-page-hero">
+          <h1>{{ metadata["topic_name"] }}</h1>
+          {% if metadata.get("subtitle") %}
+            <p class="u-no-padding--top p-heading--4">{{ metadata["subtitle"] }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="p-engage-page-content">
+    <section class="p-section">
+      <div class="grid-row">
+        <div class="u-fixed-width u-hide--small u-hide--medium grid-col-start-large-3">
+          <hr class="p-rule" />
+        </div>
+
+        <div class="grid-col-4 grid-col-start-large-3 grid-col-medium-4 p-engage-body">{{ metadata["body_html"] | safe }}</div>
+
+        <div class="grid-col-2 grid-col-medium-4 p-engage-form">
+          {% if metadata.get("form_id") %}
+            {# The website keeps two lists of form ids that behave
+               differently, and they are ids, not a property of the form,
+               so they are copied rather than derived. #}
+            {% set no_preselect_country_form_ids = ["7722"] %}
+            {% set comments_form_ids = ["4709", "4925"] %}
+            {% set form_id = metadata["form_id"] %}
+            {% set language = metadata.get("language") or "en" %}
+            {% set form = "engage/shared/_" ~ language ~ "_engage_form.html" %}
+
+            {% with id = form_id,
+                    returnURL = metadata["path"] ~ "/thank-you",
+                    cta = metadata.get("form_cta") or None,
+                    noPreselectCountry = form_id in no_preselect_country_form_ids,
+                    showCommentsField = form_id in comments_form_ids %}
+              {# A page in a language with no form of its own falls back
+                 to English rather than rendering nothing. #}
+              {% include [form, "engage/shared/_en_engage_form.html"] %}
+            {% endwith %}
+
+          {% elif metadata.get("primary_link", "").startswith(("https://", "/")) %}
+            {% if not metadata.get("webinar_code") %}
+              {% if metadata.get("meta_image") %}
+                <div class="p-section--shallow u-hide--small u-hide--medium">
+                  <div class="p-image-container--16-9 is-highlighted">
+                    <img class="p-image-container__image"
+                         src="{{ metadata['meta_image'] }}"
+                         alt=""
+                         {% if metadata.get("image_width") %}width="{{ metadata['image_width'] }}"{% endif %} />
+                  </div>
+                </div>
+              {% endif %}
+              <a href="{{ metadata['primary_link'] }}" class="p-button--positive">
+                {{ metadata.get("primary_cta") or "Find out more" }}
+              </a>
+            {% endif %}
+          {% endif %}
+
+          <hr class="p-rule u-hide--large" />
+        </div>
+      </div>
+    </section>
+
+    {% if metadata.get("webinar_code") %}
+      {% include "engage/shared/_webinar-embed.html" %}
+    {% endif %}
+
+    {% if metadata.get("youtube_id") %}
+      <section class="p-strip is-shallow" id="youtube-section">
+        <div class="row" id="webinar">
+          <div class="u-embedded-media">
+            <iframe class="u-embedded-media__element"
+                    title="Webinar"
+                    src="https://www.youtube.com/embed/{{ metadata['youtube_id'] }}"
+                    allowfullscreen
+                    loading="lazy"></iframe>
+          </div>
+        </div>
+      </section>
+    {% endif %}
+
+    {% if metadata.get("vimeo_id") %}
+      <section class="p-strip is-shallow" id="vimeo-section">
+        <div class="row" id="webinar">
+          <div class="u-embedded-media">
+            <iframe class="u-embedded-media__element"
+                    title="Webinar"
+                    src="https://player.vimeo.com/video/{{ metadata['vimeo_id'] }}"
+                    allow="autoplay; fullscreen"
+                    allowfullscreen
+                    loading="lazy"></iframe>
+          </div>
+        </div>
+      </section>
+    {% endif %}
+  </div>
+
+{% endblock outer_content %}
+
+{% block footer_extra %}
+  {# Sets how far the sticky form column may travel before it pins.
+     See the `.p-engage-form` rules for why it has to be measured. #}
+  <script nonce="{{ csp_nonce }}">
+    (function () {
+      var form = document.querySelector(".p-engage-form");
+
+      if (!form) {
+        return;
+      }
+
+      // Breathing room between the pinned form and the bottom edge.
+      var GAP = 24;
+
+      function update() {
+        var height = form.getBoundingClientRect().height;
+        var room = window.innerHeight - GAP;
+
+        if (height <= room) {
+          // It fits, so the stylesheet's own top offset is right and the
+          // form pins at the top like ubuntu.com's.
+          form.style.removeProperty("--engage-form-top");
+
+          return;
+        }
+
+        // Taller than the screen: pin it by its bottom edge instead.
+        form.style.setProperty(
+          "--engage-form-top",
+          Math.round(room - height) + "px"
+        );
+      }
+
+      update();
+      window.addEventListener("resize", update);
+      // Images and web fonts change the height after first paint.
+      window.addEventListener("load", update);
+    })();
+  </script>
+{% endblock footer_extra %}

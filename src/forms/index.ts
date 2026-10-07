@@ -210,10 +210,16 @@ export const allForms = async (
   strapi: Core.Strapi,
   site: Site = DEFAULT_SITE
 ) => {
+  // No `limit`, which the query engine reads as "all of them".
+  //
+  // Not `limit: -1`: that is the *document* service's way of saying it,
+  // and this is the query engine, which passes the number through to the
+  // database. SQLite takes a negative limit to mean no limit; Postgres
+  // refuses it outright, so the two behaved differently until the CMS
+  // moved to Postgres and every such call started failing.
   const entries = await strapi.db.query(UID).findMany({
     where: { site, publishedAt: { $notNull: true } },
     populate: POPULATE as any,
-    limit: -1,
   });
 
   const form: Record<string, unknown> = {};

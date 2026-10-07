@@ -149,7 +149,7 @@ export const applyGroupGrants = async (strapi: Core.Strapi) =>
 
     const ledger = (await strapi.db
       .query(GRANT_UID)
-      .findMany({ limit: -1 })) as Grant[];
+      .findMany({})) as Grant[];
 
     const ledgerByKey = new Map(
       ledger.map((row) => [linkKey(row.user_id, row.role_id), row]),

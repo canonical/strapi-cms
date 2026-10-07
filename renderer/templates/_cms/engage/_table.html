@@ -1,0 +1,17 @@
+{# engage.table — the first row becomes the header, as Discourse did #}
+<table>
+  {% if block.headers %}
+    <thead>
+      <tr>
+        {% for heading in block.headers %}<th>{{ heading }}</th>{% endfor %}
+      </tr>
+    </thead>
+  {% endif %}
+  <tbody>
+    {% for row in block.rows %}
+      <tr>
+        {% for cell in row %}<td>{{ cell }}</td>{% endfor %}
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>

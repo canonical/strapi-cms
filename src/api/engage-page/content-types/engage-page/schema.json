@@ -22,7 +22,9 @@
       "type": "enumeration",
       "enum": [
         "ubuntu.com",
-        "canonical.com"
+        "canonical.com",
+        "jp.ubuntu.com",
+        "cn.ubuntu.com"
       ],
       "default": "ubuntu.com"
     },

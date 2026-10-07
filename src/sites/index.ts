@@ -14,7 +14,12 @@ import type { Core } from "@strapi/strapi";
  * a page would have to carry its own site at that point.
  */
 
-export const SITES = ["ubuntu.com", "canonical.com"] as const;
+export const SITES = [
+  "ubuntu.com",
+  "canonical.com",
+  "jp.ubuntu.com",
+  "cn.ubuntu.com",
+] as const;
 
 export type Site = (typeof SITES)[number];
 
@@ -29,11 +34,23 @@ export const DEFAULT_SITE: Site = "ubuntu.com";
 const URL_VARIABLES: Record<Site, string[]> = {
   "ubuntu.com": ["UBUNTU_COM_URL", "WEBSITE_URL"],
   "canonical.com": ["CANONICAL_COM_URL"],
+  "jp.ubuntu.com": ["JP_UBUNTU_COM_URL"],
+  "cn.ubuntu.com": ["CN_UBUNTU_COM_URL"],
 };
 
+/**
+ * Where each site is when nothing says otherwise.
+ *
+ * One renderer serves all four, so these differ only by host — it reads
+ * the Host header to decide which site is being asked for. The
+ * ubuntu.com fallback stays on 8001 because an existing checkout runs
+ * its own Flask app there and expects to keep being the one asked.
+ */
 const FALLBACKS: Record<Site, string> = {
   "ubuntu.com": "http://localhost:8001",
   "canonical.com": "http://localhost:8002",
+  "jp.ubuntu.com": "http://localhost:8067",
+  "cn.ubuntu.com": "http://localhost:8067",
 };
 
 export const isSite = (value: unknown): value is Site =>

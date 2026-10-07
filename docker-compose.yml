@@ -1,0 +1,113 @@
+# The CMS, its database and its renderer.
+#
+#   postgres   5432 in the network, 8069 on the host
+#   strapi     1337
+#   renderer   8067
+#
+# Postgres is published on 8069 rather than 5432 so it cannot collide
+# with a Postgres already running on the machine, and so `task psql`
+# reaches this one and not that one.
+#
+# Inside the network the services address each other by name, so Strapi
+# connects to `postgres:5432` and the renderer to `http://strapi:1337`.
+# The host ports exist for people, not for the services.
+
+name: canonical-cms
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-strapi}
+      POSTGRES_USER: ${DATABASE_USERNAME:-strapi}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-strapi}
+    ports:
+      - "${POSTGRES_HOST_PORT:-8069}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # `-d` and `-U` matter: without them pg_isready asks about a
+      # database named after the root user, which does not exist, and
+      # reports ready before the real one has been created.
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${DATABASE_USERNAME:-strapi} -d ${DATABASE_NAME:-strapi}
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  strapi:
+    build:
+      context: .
+      dockerfile: Dockerfile.strapi
+      args:
+        STRAPI_ADMIN_BACKEND_URL: ${STRAPI_ADMIN_BACKEND_URL:-http://localhost:1337}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${DATABASE_NAME:-strapi}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-strapi}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-strapi}
+      DATABASE_SSL: "false"
+      HOST: 0.0.0.0
+      PORT: 1337
+      # Strapi refuses to boot without these. The defaults are here so a
+      # fresh checkout starts; a real deployment sets them in .env, and
+      # changing APP_KEYS later signs every admin out.
+      APP_KEYS: ${APP_KEYS:-devKeyOne,devKeyTwo,devKeyThree,devKeyFour}
+      API_TOKEN_SALT: ${API_TOKEN_SALT:-devApiTokenSalt}
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:-devAdminJwtSecret}
+      TRANSFER_TOKEN_SALT: ${TRANSFER_TOKEN_SALT:-devTransferTokenSalt}
+      JWT_SECRET: ${JWT_SECRET:-devJwtSecret}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-devEncryptionKeyChangeMe0000000000}
+      PREVIEW_TOKEN: ${STRAPI_PREVIEW_TOKEN:-insecure_dev_preview_token}
+      # Seeds the example bubbles and pages, per route, skipping any that
+      # already exist — so a fresh stack has something on both ubuntu.com
+      # and canonical.com to look at, and an existing one is untouched.
+      SEED_EXAMPLE_PAGE: ${SEED_EXAMPLE_PAGE:-true}
+      # Where each site is, for the preview button and the cache purge.
+      # All four are this renderer; it tells them apart by Host.
+      UBUNTU_COM_URL: ${UBUNTU_COM_URL:-http://localhost:8067}
+      CANONICAL_COM_URL: ${CANONICAL_COM_URL:-http://localhost:8067}
+      JP_UBUNTU_COM_URL: ${JP_UBUNTU_COM_URL:-http://localhost:8067}
+      CN_UBUNTU_COM_URL: ${CN_UBUNTU_COM_URL:-http://localhost:8067}
+    ports:
+      - "${STRAPI_HOST_PORT:-1337}:1337"
+    volumes:
+      - strapi-uploads:/srv/strapi/public/uploads
+
+  renderer:
+    build:
+      context: .
+      dockerfile: Dockerfile.renderer
+    restart: unless-stopped
+    depends_on:
+      strapi:
+        condition: service_healthy
+    environment:
+      # Service name, not localhost: inside the network these are
+      # separate hosts.
+      STRAPI_API_URL: http://strapi:1337
+      # Where a browser reaches the CMS. Used for the preview iframe's
+      # frame-ancestors, so it has to be the address the editor typed,
+      # not the one the container uses.
+      STRAPI_ADMIN_URL: ${STRAPI_ADMIN_BACKEND_URL:-http://localhost:1337}
+      STRAPI_MEDIA_URL: ${STRAPI_MEDIA_URL:-http://localhost:1337}
+      STRAPI_PREVIEW_TOKEN: ${STRAPI_PREVIEW_TOKEN:-insecure_dev_preview_token}
+      # Which site a request with no recognisable Host is for. Every
+      # request from a browser pointed at localhost:8067 is one of those.
+      DEFAULT_SITE: ${DEFAULT_SITE:-ubuntu.com}
+      SECRET_KEY: ${RENDERER_SECRET_KEY:-dev-renderer-secret}
+      PORT: 8067
+    ports:
+      - "${RENDERER_HOST_PORT:-8067}:8067"
+
+volumes:
+  postgres-data:
+  strapi-uploads:

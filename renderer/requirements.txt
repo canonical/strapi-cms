@@ -1,0 +1,22 @@
+# The renderer's dependencies.
+#
+# Deliberately short. This server renders CMS pages and nothing else, so
+# it carries none of the API clients, search, blog or commerce packages
+# the website apps need — only what the section partials and the content
+# pipeline actually touch.
+
+flask==3.0.3
+gunicorn==23.0.0
+requests==2.33.0
+pyyaml==6.0.2
+
+# Content pipeline, lifted from ubuntu.com/webapp/strapi. The pins
+# match that repo's: `sanitise` passes nh3 arguments that only exist
+# from 0.3, and an older one fails at render time rather than install.
+markdown==3.8.1
+beautifulsoup4==4.12.3
+nh3==0.3.6
+
+# `cms_image` hands images to this when a section asks for a responsive
+# one; without it the macro falls back to a plain <img>.
+canonicalwebteam.image-template==1.10.0

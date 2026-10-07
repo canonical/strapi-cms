@@ -1,0 +1,130 @@
+# The sites this renderer serves.
+#
+# The navigation bar is each site's own — its real template, its real
+# navigation YAML, its real stylesheet and its real script, vendored
+# under `renderer/chrome/<site>/` and rendered unchanged. Nothing about
+# it is configured here.
+#
+# What is here is the rest: the page's language and title, and the
+# footer, which is still the CMS's own. `hosts` is how a request is
+# matched to a site — one process serves all four, so the Host header is
+# the only thing distinguishing them, plus `?site=` in development where
+# everything arrives as localhost.
+
+
+ubuntu.com:
+  title: Ubuntu
+  tagline: Enterprise Open Source and Linux
+  lang: en
+  hosts:
+  - ubuntu.com
+  - www.ubuntu.com
+  theme: ubuntu
+  footer:
+  - title: Products
+    links:
+    - title: Ubuntu Desktop
+      url: /desktop
+    - title: Ubuntu Server
+      url: /server
+    - title: Ubuntu Core
+      url: /core
+    - title: Ubuntu Pro
+      url: /pro
+  - title: Support
+    links:
+    - title: Pricing
+      url: /pricing
+    - title: Documentation
+      url: https://documentation.ubuntu.com
+    - title: Security notices
+      url: /security/notices
+  - title: Community
+    links:
+    - title: Discourse
+      url: https://discourse.ubuntu.com
+    - title: Download
+      url: /download
+    - title: Contact us
+      url: /contact-us
+
+
+canonical.com:
+  title: Canonical
+  tagline: Trusted open source for enterprises
+  lang: en
+  hosts:
+  - canonical.com
+  - www.canonical.com
+  theme: canonical
+  footer:
+  - title: Company
+    links:
+    - title: About
+      url: /company
+    - title: Careers
+      url: /careers
+    - title: Contact us
+      url: /contact-us
+  - title: Products
+    links:
+    - title: Ubuntu
+      url: https://ubuntu.com
+    - title: Partners
+      url: /partners
+  - title: Resources
+    links:
+    - title: Blog
+      url: /blog
+    - title: Case studies
+      url: /case-study
+
+
+jp.ubuntu.com:
+  title: Ubuntu Japan
+  tagline: エンタープライズ向けオープンソース
+  lang: ja
+  hosts:
+  - jp.ubuntu.com
+  theme: ubuntu
+  footer:
+  - title: 製品
+    links:
+    - title: ダウンロード
+      url: /download
+    - title: 商用サポート
+      url: /pro
+    - title: 認証済みハードウェア
+      url: /certified
+  - title: リソース
+    links:
+    - title: ブログ
+      url: /blog
+    - title: お問い合わせ
+      url: /contact-us
+
+
+cn.ubuntu.com:
+  title: Ubuntu 中国
+  tagline: 面向企业的开源操作系统
+  lang: zh-Hans
+  hosts:
+  - cn.ubuntu.com
+  theme: ubuntu
+  footer:
+  - title: 产品
+    links:
+    - title: Ubuntu 桌面系统
+      url: /desktop
+    - title: Ubuntu 服务器
+      url: /server
+    - title: Ubuntu Core
+      url: /core
+  - title: 资源
+    links:
+    - title: 下载
+      url: /download
+    - title: 博客
+      url: /blog
+    - title: 联系我们
+      url: /contact

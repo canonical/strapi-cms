@@ -1,0 +1,67 @@
+# The rendering engine.
+#
+# Node builds the stylesheet and the script bundle; Python serves the
+# result. The node stage exists only for that build and for one directory
+# it leaves behind — Vanilla's Jinja macros, which the section partials
+# import at render time and which therefore have to reach the runtime
+# image even though nothing else from node_modules does.
+
+FROM node:22-bookworm-slim AS assets
+
+WORKDIR /srv/strapi
+
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+
+# Both are build inputs: the shared base lives in renderer/static, and
+# each site's navigation partials and script live in renderer/chrome.
+COPY renderer/static ./renderer/static
+COPY renderer/chrome ./renderer/chrome
+RUN npm run build-renderer
+
+
+FROM python:3.12-slim-bookworm AS runtime
+
+WORKDIR /srv/strapi
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/srv/strapi \
+    PORT=8067
+
+RUN apt-get update \
+  && apt-get install --yes --no-install-recommends curl \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY renderer/requirements.txt ./renderer/requirements.txt
+RUN pip install --no-cache-dir -r renderer/requirements.txt
+
+COPY renderer ./renderer
+
+# Built here rather than committed, so the stylesheet always matches the
+# SCSS in the image.
+COPY --from=assets /srv/strapi/renderer/static/css ./renderer/static/css
+COPY --from=assets /srv/strapi/renderer/static/js/dist ./renderer/static/js/dist
+
+# `renderer/app.py` resolves the macro path as
+# <project root>/node_modules/vanilla-framework/templates, so it keeps
+# that shape here: the alternative is a second code path that only ever
+# runs in a container.
+COPY --from=assets /srv/strapi/node_modules/vanilla-framework/templates \
+     ./node_modules/vanilla-framework/templates
+
+RUN useradd --create-home --uid 1000 renderer \
+  && chown -R renderer:renderer /srv/strapi
+USER renderer
+
+EXPOSE 8067
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
+  CMD curl --fail --silent http://127.0.0.1:8067/_status/check || exit 1
+
+# Two workers is enough for a renderer whose every request is one HTTP
+# call to Strapi; the threads are what absorb that wait.
+CMD ["gunicorn", "--bind", "0.0.0.0:8067", \
+     "--workers", "2", "--threads", "4", \
+     "--access-logfile", "-", "--error-logfile", "-", \
+     "renderer.app:app"]

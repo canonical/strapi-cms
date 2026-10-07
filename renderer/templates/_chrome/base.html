@@ -1,0 +1,86 @@
+{#
+  The chrome every CMS page is served in.
+
+  One base for four sites. Each site contributes its name, language,
+  logo and nav through `site` (renderer/sites.yaml); everything else —
+  the layout, the Vanilla build, the scripts — is the same, because the
+  point of this renderer is that a page looks the same wherever the CMS
+  publishes it.
+
+  The navigation is the exception, and is each site's own: its real
+  template, its real navigation YAML, its real stylesheet and its real
+  script, vendored under `renderer/chrome/<site>/` and rendered
+  unchanged by `renderer/chrome.py`. The header on a CMS page is
+  therefore the header on that domain, mega-menu and all.
+
+  The rest — the footer, the page frame — is still the CMS's own, which
+  is what lets this run from one container with no website checkout
+  behind it.
+#}
+<!doctype html>
+<html lang="{{ site.lang or 'en' }}"
+      class="{% block extra_html_class %}{% endblock %}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>{% block title %}{{ site.title }}{% endblock %} | {{ site.title }}</title>
+
+    <meta name="description"
+          content="{% block meta_description %}{{ site.tagline }}{% endblock %}" />
+    <link rel="canonical"
+          href="{% block canonical_url %}{{ request.url }}{% endblock %}" />
+    <meta property="og:site_name" content="{{ site.title }}" />
+    <meta property="og:title" content="{{ self.title() }}" />
+    <meta property="og:description" content="{{ self.meta_description() }}" />
+    {%- set social_image = self.meta_image() | trim %}
+    {%- if social_image %}
+      <meta property="og:image" content="{{ social_image }}" />
+      <meta name="twitter:card" content="summary_large_image" />
+    {%- endif %}
+    {# Declared, not rendered. `self.meta_image()` above is what puts the
+       value in the og:image tag, but a block only exists on `self` if
+       the base declares it — and a child that does not override it,
+       like error.html, would otherwise fail. Inside a comment, the way
+       ubuntu.com's own base does it, so the declaration costs nothing. #}
+    <!-- Meta image: {% block meta_image %}{% endblock %} -->
+    {% block extra_metatags %}{% endblock %}
+
+    <link rel="icon"
+          type="image/png"
+          href="https://assets.ubuntu.com/v1/be7e4cc6-COF-favicon-32x32.png" />
+
+    <link rel="preconnect" href="https://assets.ubuntu.com" crossorigin />
+    {# One stylesheet and one bundle per site: each carries that site's
+       own navigation, built from its own partials. #}
+    <link rel="stylesheet"
+          href="{{ versioned_static('css/styles-' ~ site.name ~ '.css') }}" />
+
+    <script nonce="{{ csp_nonce }}"
+            src="{{ versioned_static('js/dist/chrome-' ~ site.name ~ '.js') }}"
+            defer></script>
+
+    {% block head_extra %}{% endblock %}
+  </head>
+
+  <body class="{% block body_class %}{% endblock %}"
+        data-site="{{ site.name }}"
+        data-theme="{{ site.theme or 'ubuntu' }}">
+    {% if not hide_nav %}
+      {# The site's own header, rendered in its own template namespace.
+         Empty if that site has no vendored navigation, which costs a
+         header rather than the page. #}
+      {{ navigation | safe }}
+    {% endif %}
+
+    <main id="main-content">
+      {% block outer_content %}{% endblock %}
+    </main>
+
+    {% if not hide_footer %}
+      {% include "_chrome/_footer.html" %}
+    {% endif %}
+
+    {% block footer_extra %}{% endblock %}
+  </body>
+</html>

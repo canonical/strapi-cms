@@ -72,7 +72,6 @@ export const reviewersFor = async (
   (await strapi.db.query(REVIEWER_UID).findMany({
     where: { page_document_id: documentId },
     orderBy: { id: "asc" },
-    limit: -1,
   })) as ReviewerRow[];
 
 /**
@@ -632,7 +631,6 @@ export const settleReviewerKinds = async (strapi: Core.Strapi) => {
   const rows = (await strapi.db.query(REVIEWER_UID).findMany({
     where: { reviewer_kind: { $null: true } },
     select: ["id"],
-    limit: -1,
   })) as { id: number }[];
 
   if (rows.length === 0) {

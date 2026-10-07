@@ -169,7 +169,6 @@ export const index = async (strapi: Core.Strapi, query: IndexQuery) => {
     where,
     orderBy: { publish_date: "desc" },
     populate: { sections: true } as any,
-    limit: -1,
   })) as any[];
 
   // Tags are a list on each page; matching any of the asked-for ones is
@@ -244,7 +243,6 @@ export const tags = async (
 
   const rows = (await strapi.db.query(UID).findMany({
     where,
-    limit: -1,
   })) as any[];
 
   const found = new Set<string>();

@@ -517,7 +517,6 @@ export const ownersOfBubble = async (
   return strapi.db.query("admin::user").findMany({
     where: { roles: { id: role.id }, isActive: true },
     select: ["id", "email", "firstname", "lastname"],
-    limit: -1,
   });
 };
 

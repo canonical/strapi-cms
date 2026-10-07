@@ -1,0 +1,9 @@
+# Tools for working on the renderer. Not installed in the image.
+
+black==24.10.0
+flake8==7.1.1
+pytest==8.3.4
+
+# The SQLite -> Postgres migration in scripts/ runs on the host, against
+# the published port, so its driver lives here rather than in the image.
+psycopg[binary]==3.2.3

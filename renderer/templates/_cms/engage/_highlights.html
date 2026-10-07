@@ -1,0 +1,7 @@
+{# engage.highlights — ticked points across a row #}
+{% if block.title %}<p class="p-text--small-caps">{{ block.title }}</p>{% endif %}
+<div class="p-list--horizontal-section-wrapper">
+  <ul class="p-list--horizontal-section">
+    {% for item in block["items"] %}<li class="p-list__item is-ticked">{{ item }}</li>{% endfor %}
+  </ul>
+</div>

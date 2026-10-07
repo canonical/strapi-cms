@@ -1,0 +1,4 @@
+{# engage.checklist — a divided list of ticked items #}
+<ul class="p-list--divided">
+  {% for item in block["items"] %}<li class="p-list__item is-ticked">{{ item }}</li>{% endfor %}
+</ul>
