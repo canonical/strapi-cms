@@ -16,6 +16,7 @@ import {
   PREVIEW_TYPING_DELAY,
 } from "./previewEvents";
 import type { PreviewPhase } from "./previewEvents";
+import { useHoverToScroll } from "./previewFrame";
 
 /**
  * A live preview docked to the right of the edit view.
@@ -1051,6 +1052,10 @@ const LivePreview = () => {
   useDockStyles(isShowingDock);
   useReservedSpace(isShowingDock);
   useStackedPanels(isShowingDock);
+
+  // Reading down the form moves the page beside it: resting on a
+  // section scrolls the preview to it and outlines it there.
+  useHoverToScroll(isShowingDock);
 
   const toggleDock = () => {
     setIsDocked((docked) => {

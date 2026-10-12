@@ -18,6 +18,11 @@ import {
   type Comment,
   useReviewState,
 } from "./reviewState";
+import {
+  HIGHLIGHT_MESSAGE,
+  HOVER_SCROLL_DELAY,
+  previewFrame,
+} from "./previewFrame";
 
 /**
  * "Pending approval" — a third tab, between Draft and Published.
@@ -38,28 +43,17 @@ import {
 
 const CLASS = "cms-review";
 const TAB_LABEL = "Pending approval";
-const HIGHLIGHT_MESSAGE = "cmsHighlight";
-
-/** How long a pointer has to rest on a row before the preview moves. */
-const HOVER_SCROLL_DELAY = 250;
 const REVIEW_MODE_MESSAGE = "cmsReviewMode";
 const SECTION_PICKED_MESSAGE = "cmsSectionPicked";
 const CHANGED_MESSAGE = "cmsChanged";
 
 const PAGE_UID = "api::page.page";
 
-/**
- * The docked live preview's frame, by the label its own panel gives it.
- *
- * The review screen has no preview of its own: two renderings of one
- * draft side by side is worse than either alone, and the docked one is
- * already the better of the two — it has the viewport sizes, a refresh,
- * and it follows edits that have not been saved.
- */
-const previewFrame = () =>
-  document.querySelector<HTMLIFrameElement>(
-    'aside[aria-label="Live preview"] iframe'
-  );
+// The review screen has no preview of its own: two renderings of one
+// draft side by side is worse than either alone, and the docked one is
+// already the better of the two — it has the viewport sizes, a refresh,
+// and it follows edits that have not been saved. So it borrows the live
+// preview's frame, through `previewFrame` above.
 
 const STYLES = `
   /* Nothing here scrolls inside itself. The comments are a list that
@@ -487,7 +481,10 @@ const Reviewers = ({
   /** What a reviewer's row says on the right. */
   const verdict = (row: Reviewer) => {
     if (row.decision === "approved") {
-      return panel && panel.stale > 0 && row.signature
+      // The row's own answer, not the panel's. Reading it off
+      // `panel.stale` said "approved" for an owner who had approved an
+      // older version, because that count leaves owners out.
+      return row.current === false
         ? { label: "approved earlier", kind: "stale" }
         : { label: "approved", kind: "approved" };
     }
@@ -503,7 +500,8 @@ const Reviewers = ({
         <h3>Reviewers</h3>
         {requested.length ? (
           <span className={`${CLASS}__tally`}>
-            {panel?.approved ?? 0} of {requested.length} approved
+            {panel?.totalApproved ?? 0} of{" "}
+            {panel?.total ?? requested.length} approved
           </span>
         ) : null}
       </div>

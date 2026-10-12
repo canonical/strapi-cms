@@ -22,9 +22,15 @@ os.environ.setdefault("STRAPI_PREVIEW_TOKEN", "test-preview-token")
 # Local
 from renderer import chrome as site_chrome  # noqa: E402
 from renderer import drafts as site_drafts  # noqa: E402
+from werkzeug.datastructures import MultiDict  # noqa: E402
+
+from renderer import marketo as site_marketo  # noqa: E402
 from renderer import sites  # noqa: E402
 from renderer.app import build_app, normalise_path  # noqa: E402
-from renderer.engage import CMSEngagePages  # noqa: E402
+from renderer.engage import (  # noqa: E402
+    CMSEngagePages,
+    render_sections,
+)
 
 
 def a_page(route="/a-page", **overrides):
@@ -469,6 +475,47 @@ class TestPageRendering(unittest.TestCase):
         self.assertEqual(strapi.asked, [])
 
 
+class TestEngageSections(unittest.TestCase):
+    """
+    An engage body is built from blocks, and the preview has to be able
+    to find the one an editor is hovering over in the CMS.
+    """
+
+    SECTIONS = [
+        {"__component": "engage.rich-text", "content": "<p>First.</p>"},
+        {"__component": "engage.nope"},
+        {"__component": "engage.quote", "quote": "Third.", "author": "Ada"},
+    ]
+
+    def render(self, query=""):
+        app = app_with(FakeStrapi())
+
+        with app.test_request_context(
+            "/engage/a-paper" + query, headers={"Host": "ubuntu.com"}
+        ):
+            return render_sections(self.SECTIONS)
+
+    def test_a_public_body_carries_no_markers(self):
+        self.assertNotIn("data-cms-section", self.render())
+
+    def test_a_preview_numbers_each_block_as_the_cms_does(self):
+        body = self.render("?preview=test-preview-token")
+
+        # The second block has no template and is dropped, so the third
+        # keeps the number it has in the CMS rather than moving up.
+        self.assertIn('<p data-cms-section="0">First.</p>', body)
+        self.assertNotIn('data-cms-section="1"', body)
+        self.assertIn('data-cms-section="2"', body)
+
+    def test_only_the_first_element_of_a_block_is_marked(self):
+        body = self.render("?preview=test-preview-token")
+
+        # A wrapper would break the spacing Vanilla gets from adjacent
+        # sibling rules, so the block's own markup is left alone.
+        self.assertEqual(body.count('data-cms-section="2"'), 1)
+        self.assertIn("<strong>Ada</strong>", body)
+
+
 class TestEngagePages(unittest.TestCase):
     """
     The signup form is the point of an engage page: it is a gated
@@ -626,6 +673,160 @@ class TestEngagePages(unittest.TestCase):
             self.engage(resource_url="", contact_form_only=False),
         )
         self.assertEqual(response.status_code, 404)
+
+
+class TestMarketoSubmission(unittest.TestCase):
+    """
+    What reaches Marketo, and what is turned away before it does.
+
+    The submission itself is not exercised: it would create a real lead
+    in a live instance and may set marketing automation going.
+    """
+
+    def post(self, data, api=None):
+        app = app_with(FakeStrapi())
+
+        with mock.patch.object(site_marketo, "build_api", return_value=api):
+            # The route is built at app construction, so rebuild it with
+            # the stub in place.
+            app.view_functions["marketo_submit"] = site_marketo.build_view(api)
+
+            return app.test_client().post(
+                "/marketo/submit", data=data, headers={"Referer": "/a-page"}
+            )
+
+    def test_a_filled_honeypot_is_turned_away(self):
+        sent = mock.Mock()
+        response = self.post(
+            {
+                "formid": "1257",
+                "email": "a@b.com",
+                "name": "a bot filled this",
+                "website": "http://spam",
+            },
+            api=sent,
+        )
+
+        self.assertIn("#contact-form-fail", response.headers["Location"])
+        sent.submit_form.assert_not_called()
+
+    def test_empty_honeypots_are_not_sent_as_lead_data(self):
+        api = mock.Mock()
+        api.submit_form.return_value.json.return_value = {
+            "success": True,
+            "result": [{"status": "created"}],
+        }
+
+        self.post(
+            {
+                "formid": "1257",
+                "email": "a@b.com",
+                "name": "",
+                "website": "",
+                "returnURL": "/thanks",
+            },
+            api=api,
+        )
+
+        fields = api.submit_form.call_args[0][0]["input"][0]["leadFormFields"]
+
+        self.assertNotIn("name", fields)
+        self.assertNotIn("website", fields)
+        self.assertEqual(fields["email"], "a@b.com")
+
+    def test_an_injection_payload_is_turned_away(self):
+        for value in ("../etc/passwd", "<script>alert(1)</script>", "bxss.me"):
+            with self.subTest(value=value):
+                api = mock.Mock()
+                response = self.post(
+                    {"formid": "1257", "email": "a@b.com", "comments": value},
+                    api=api,
+                )
+
+                self.assertIn(
+                    "#contact-form-fail", response.headers["Location"]
+                )
+                api.submit_form.assert_not_called()
+
+    def test_the_form_id_is_not_scanned_for_injections(self):
+        # It is template-controlled, not typed, so scanning it only
+        # produces false positives.
+        self.assertIsNone(
+            site_marketo.find_injection_attempt({"formid": "../1257"})
+        )
+
+    def test_a_submission_with_no_form_id_is_turned_away(self):
+        api = mock.Mock()
+        response = self.post({"email": "a@b.com"}, api=api)
+
+        self.assertIn("#contact-form-fail", response.headers["Location"])
+        api.submit_form.assert_not_called()
+
+    def test_checkbox_groups_are_joined_for_marketo(self):
+        api = mock.Mock()
+        api.submit_form.return_value.json.return_value = {
+            "success": True,
+            "result": [{"status": "created"}],
+        }
+
+        self.post(
+            MultiDict(
+                [
+                    ("formid", "1257"),
+                    ("email", "a@b.com"),
+                    ("toolchains", "Go"),
+                    ("toolchains", "Rust"),
+                ]
+            ),
+            api=api,
+        )
+
+        fields = api.submit_form.call_args[0][0]["input"][0]["leadFormFields"]
+
+        self.assertEqual(fields["toolchains"], "Go, Rust")
+
+    def test_a_skipped_lead_is_a_failure_even_though_the_call_succeeded(self):
+        # Marketo answers 200 with `skipped` when it declines a lead, so
+        # the status is checked as well as `success`.
+        api = mock.Mock()
+        api.submit_form.return_value.json.return_value = {
+            "success": True,
+            "result": [{"status": "skipped", "reasons": [{"message": "no"}]}],
+        }
+
+        response = self.post(
+            {"formid": "1257", "email": "a@b.com", "returnURL": "/thanks"},
+            api=api,
+        )
+
+        self.assertIn("#contact-form-fail", response.headers["Location"])
+
+    def test_a_created_lead_goes_to_the_return_url(self):
+        api = mock.Mock()
+        api.submit_form.return_value.json.return_value = {
+            "success": True,
+            "result": [{"status": "created"}],
+        }
+
+        response = self.post(
+            {"formid": "1257", "email": "a@b.com", "returnURL": "/thanks"},
+            api=api,
+        )
+
+        self.assertIn("/thanks", response.headers["Location"])
+
+    def test_marketo_being_unreachable_tells_the_visitor(self):
+        api = mock.Mock()
+        api.submit_form.side_effect = RuntimeError("connection refused")
+
+        response = self.post({"formid": "1257", "email": "a@b.com"}, api=api)
+
+        self.assertIn("#contact-form-fail", response.headers["Location"])
+
+    def test_no_credentials_means_no_silent_loss(self):
+        response = self.post({"formid": "1257", "email": "a@b.com"}, api=None)
+
+        self.assertIn("#contact-form-fail", response.headers["Location"])
 
 
 class TestSitemap(unittest.TestCase):

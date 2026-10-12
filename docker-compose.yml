@@ -118,6 +118,12 @@ services:
       CMS_SSO_SECRET: ${CMS_SSO_SECRET:-insecure_dev_sso_secret}
       # Signs the Flask session the SSO login is held in. A new value
       # signs everyone out, so it is set rather than generated per boot.
+      # Marketo, for the contact forms. Read from .env, which is
+      # gitignored — these are live credentials and are not defaulted
+      # here. Without them a form renders and validates but cannot send.
+      MARKETO_API_URL: ${MARKETO_API_URL:-https://066-EOV-335.mktorest.com}
+      MARKETO_API_CLIENT: ${MARKETO_API_CLIENT:-}
+      MARKETO_API_SECRET: ${MARKETO_API_SECRET:-}
       SECRET_KEY: ${RENDERER_SECRET_KEY:-dev-renderer-secret}
       PORT: 8067
     ports:

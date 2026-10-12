@@ -84,22 +84,25 @@ const STYLES = `
  * is room to say it.
  */
 const PANEL_WORDING = (panel: {
-  approved: number;
-  requested: number;
+  totalApproved: number;
+  total: number;
   rejected: number;
-  stale: number;
+  totalStale: number;
 }) => {
   if (panel.rejected) {
     return "Sent back by a reviewer.";
   }
 
-  if (panel.stale) {
+  if (panel.totalStale) {
     return "The page has changed since it was approved.";
   }
 
-  return panel.approved === panel.requested
+  // The totals, not `approved`/`requested`: those leave the owner out,
+  // so a page whose only reviewer is its owner compared 0 against 0 and
+  // claimed to be approved by everyone before the owner had looked.
+  return panel.totalApproved === panel.total
     ? "Approved by everyone asked. This page can be published."
-    : `${panel.approved} of ${panel.requested} reviewers have approved.`;
+    : `${panel.totalApproved} of ${panel.total} reviewers have approved.`;
 };
 
 /** What each state means, said in the editor's terms. */

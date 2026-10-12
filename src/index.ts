@@ -20,6 +20,7 @@ import {
   settleExistingPages,
 } from "./review";
 import { settleReviewerKinds } from "./review/reviewers";
+import { registerSavedComponentRoutes } from "./saved-components";
 import { SEED_BUBBLES } from "./seed/bubbles";
 import { CONFIDENTIAL_COMPUTING_PAGES } from "./seed/confidential-computing";
 import { MLOPS_PAGES } from "./seed/mlops";
@@ -30,6 +31,7 @@ import {
   currentVersionIndex,
   registerVersionMiddleware,
   restoreVersion,
+  versionContent,
 } from "./versions";
 import { registerSsoRoutes } from "./sso";
 
@@ -188,6 +190,24 @@ const registerVersionRoutes = (strapi: Core.Strapi) => {
         config: { policies: ["admin::isAuthenticatedAdmin"] },
       },
       {
+        // Two segments, so it does not collide with `/:documentId`
+        // above, which would otherwise swallow it.
+        method: "GET",
+        path: "/:versionId/content",
+        handler: async (ctx: any) => {
+          const content = await versionContent(strapi, ctx.params.versionId);
+
+          if (!content) {
+            ctx.status = 404;
+            ctx.body = { error: "That version no longer exists" };
+            return;
+          }
+
+          ctx.body = { data: content };
+        },
+        config: { policies: ["admin::isAuthenticatedAdmin"] },
+      },
+      {
         method: "POST",
         path: "/:versionId/restore",
         handler: async (ctx: any) => {
@@ -252,6 +272,7 @@ export default {
     registerSsoRoutes(strapi);
     registerSignupRoutes(strapi);
     registerReviewRoutes(strapi);
+    registerSavedComponentRoutes(strapi);
 
     try {
       // One-off: pages that predate the gate would otherwise be stuck

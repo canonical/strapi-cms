@@ -73,15 +73,28 @@ export type Reviewer = {
   decision: "pending" | "approved" | "rejected";
   decided_at?: string;
   signature?: string;
+  /** Whether this decision was given against the page as it stands. */
+  current?: boolean;
 };
 
 export type Panel = {
   empty: boolean;
+  /**
+   * The named reviewers only. The owner is counted separately by the
+   * publish gate, so anything shown to a person uses `total` and
+   * `totalApproved` instead — see PanelState in src/review/reviewers.
+   */
   requested: number;
   approved: number;
   rejected: number;
   pending: number;
   stale: number;
+  /** Everybody the page is waiting on, owner included. */
+  total: number;
+  totalApproved: number;
+  totalStale: number;
+  ownerRequired: boolean;
+  ownerApproved: boolean;
   state: "unreviewed" | "approved" | "stale" | "rejected";
   reviewers: Reviewer[];
 };

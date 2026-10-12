@@ -1,8 +1,10 @@
 import type * as React from "react";
 import type { StrapiApp } from "@strapi/strapi/admin";
 
+import { ComponentSearch } from "./extensions/ComponentSearch";
 import { LivePreview } from "./extensions/PreviewPanel";
 import { ReviewTab } from "./extensions/ReviewPanel";
+import { SavedComponents } from "./extensions/SavedComponents";
 import { SchedulePublish } from "./extensions/SchedulePublish";
 import { DecisionPanel } from "./extensions/DecisionPanel";
 import { VersionsPanel } from "./extensions/VersionsPanel";
@@ -280,6 +282,21 @@ export default {
     contentManager?.injectComponent?.("editView", "right-links", {
       name: "cms-review-tab",
       Component: ReviewTab,
+    });
+
+    // Renders nothing in place either: it adds "Save as component" to
+    // each section's menu and "Add saved component" to the picker that
+    // adds a section.
+    contentManager?.injectComponent?.("editView", "right-links", {
+      name: "cms-saved-components",
+      Component: SavedComponents,
+    });
+
+    // Nothing in place again: it puts a search box at the top of that
+    // same picker and narrows the grid of sections as you type.
+    contentManager?.injectComponent?.("editView", "right-links", {
+      name: "cms-component-search",
+      Component: ComponentSearch,
     });
 
     // Version history sits beside Entry and Preview in the edit view.
