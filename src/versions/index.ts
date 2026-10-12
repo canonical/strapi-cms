@@ -91,14 +91,44 @@ const stripIdentifiers = (value: unknown): unknown => {
   return value;
 };
 
+/**
+ * Fields about how a page is being handled rather than what it says:
+ * where it stands in review, when it is due to publish, who owns it,
+ * and the bubble its route puts it in.
+ *
+ * None of them belongs in a version. A version answers "what did this
+ * page say on Tuesday", and stepping through history to look at
+ * Tuesday must not also hand the page Tuesday's approval. It did: the
+ * history panel shows an older version by applying it to the draft,
+ * so browsing history wrote that version's `review_status` and
+ * `reviewed_signature` over the live ones and undid a sign-off given
+ * minutes earlier.
+ *
+ * `contentSignature` is built from the same list, so a decision about
+ * a page, a scheduled publish, or handing it to somebody else does not
+ * read as an edit to it and cost the page its approval.
+ */
+export const HANDLING_FIELDS = [
+  "review_status",
+  "reviewed_by",
+  "reviewed_at",
+  "reviewed_signature",
+  "publish_at",
+  "owner",
+  // Denormalised from `route`, and recomputed from it on every write,
+  // so a snapshot of it is a stale copy of something already stored.
+  "bubble_slug",
+] as const;
+
 /** Fields that describe the row rather than the content. */
-const SNAPSHOT_EXCLUDED = new Set([
+const SNAPSHOT_EXCLUDED = new Set<string>([
   "createdAt",
   "updatedAt",
   "publishedAt",
   "createdBy",
   "updatedBy",
   "localizations",
+  ...HANDLING_FIELDS,
 ]);
 
 /**
@@ -340,6 +370,37 @@ export const recordVersion = async (
 };
 
 /**
+ * A snapshot, ready to be put back: without the ids of the rows it was
+ * taken from, and without the fields that describe how a page is being
+ * handled rather than what it says.
+ */
+export const restorableContent = (snapshot: Record<string, unknown>) =>
+  stripIdentifiers(contentOnly(snapshot)) as Record<string, unknown>;
+
+/**
+ * One version's content, without applying it.
+ *
+ * What the history panel reads to put an older version into the edit
+ * form. The form is where a revert belongs: there it is an unsaved
+ * change the editor can look at, keep or abandon, and saving it appends
+ * a new version the way any other edit does. Writing the page here
+ * instead — which is what stepping through history used to do, just to
+ * show you an old version — left nothing to save, nothing in the
+ * history to show it had happened, and no way back except stepping
+ * again.
+ */
+export const versionContent = async (
+  strapi: Core.Strapi,
+  versionDocumentId: string
+) => {
+  const version = (await strapi.documents(VERSION_UID).findOne({
+    documentId: versionDocumentId,
+  })) as { snapshot?: Record<string, unknown> } | null;
+
+  return version?.snapshot ? restorableContent(version.snapshot) : null;
+};
+
+/**
  * Replace a page's current draft with the content of a snapshot.
  *
  * The restore is an ordinary update, so it goes through the same route
@@ -362,10 +423,7 @@ export const restoreVersion = async (
     return null;
   }
 
-  const data = stripIdentifiers(contentOnly(version.snapshot)) as Record<
-    string,
-    unknown
-  >;
+  const data = restorableContent(version.snapshot);
 
   applyingSnapshot = !record;
 

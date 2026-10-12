@@ -1,0 +1,41 @@
+{
+  "kind": "collectionType",
+  "collectionName": "saved_components",
+  "info": {
+    "singularName": "saved-component",
+    "pluralName": "saved-components",
+    "displayName": "Saved component",
+    "description": "A section saved from a page so it can be added to others. Adding one copies it: changing it here does not change the pages it was added to."
+  },
+  "options": {
+    "draftAndPublish": false,
+    "comment": "Written from a section's More actions menu; rename or delete here"
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "description": "What it is called in the Add saved component list"
+    },
+    "component": {
+      "type": "string",
+      "required": true,
+      "description": "Which kind of section it is, e.g. vanilla.tiered-list. Decides which pages can take it: only those whose sections allow this kind."
+    },
+    "data": {
+      "type": "json",
+      "pluginOptions": {
+        "content-manager": {
+          "visible": false
+        }
+      },
+      "description": "The section's fields, without row ids, so each page it is added to gets rows of its own"
+    },
+    "author": {
+      "type": "string",
+      "description": "Who saved it"
+    }
+  }
+}

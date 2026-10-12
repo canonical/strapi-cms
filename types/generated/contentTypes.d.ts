@@ -910,6 +910,47 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiSavedComponentSavedComponent
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'saved_components';
+  info: {
+    description: 'A section saved from a page so it can be added to others. Adding one copies it: changing it here does not change the pages it was added to.';
+    displayName: 'Saved component';
+    pluralName: 'saved-components';
+    singularName: 'saved-component';
+  };
+  options: {
+    comment: "Written from a section's More actions menu; rename or delete here";
+    draftAndPublish: false;
+  };
+  attributes: {
+    author: Schema.Attribute.String;
+    component: Schema.Attribute.String & Schema.Attribute.Required;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    data: Schema.Attribute.JSON &
+      Schema.Attribute.SetPluginOptions<{
+        'content-manager': {
+          visible: false;
+        };
+      }>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::saved-component.saved-component'
+    > &
+      Schema.Attribute.Private;
+    name: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiUserGroupUserGroup extends Struct.CollectionTypeSchema {
   collectionName: 'user_groups';
   info: {
@@ -1463,6 +1504,7 @@ declare module '@strapi/strapi' {
       'api::page-reviewer.page-reviewer': ApiPageReviewerPageReviewer;
       'api::page-version.page-version': ApiPageVersionPageVersion;
       'api::page.page': ApiPagePage;
+      'api::saved-component.saved-component': ApiSavedComponentSavedComponent;
       'api::user-group.user-group': ApiUserGroupUserGroup;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;

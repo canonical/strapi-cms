@@ -57,6 +57,12 @@ export type ReviewerRow = {
   decided_at?: string;
   note?: string;
   signature?: string;
+  /**
+   * Whether this decision was given against the content as it stands.
+   * Added by `panelState`, which is the only thing that knows what the
+   * page says right now.
+   */
+  current?: boolean;
 };
 
 const nameOf = (user: any) =>
@@ -118,6 +124,17 @@ const roleCodesOf = (user: any): string[] =>
 export type PanelState = {
   /** Nothing named, and no owners to satisfy either. */
   empty: boolean;
+  /**
+   * The named reviewers, and how they have answered. These deliberately
+   * leave the owner out: the owner is not somebody a person asked, and
+   * the publish gate reports the two separately so it can say which is
+   * outstanding.
+   *
+   * Anything showing a person where the page stands wants `total` and
+   * `totalApproved` below instead. Counting only the named ones made
+   * the panel read "0 of 1 approved" on a page whose one reviewer was
+   * its owner and had approved it.
+   */
   requested: number;
   approved: number;
   rejected: number;
@@ -129,6 +146,11 @@ export type PanelState = {
   ownerSource: "page" | "bubble";
   ownerApproved: boolean;
   ownerNames: string[];
+  /** Everybody whose approval the page needs, owner included. */
+  total: number;
+  totalApproved: number;
+  /** How many of those approved an earlier version of the page. */
+  totalStale: number;
   state: "unreviewed" | "approved" | "stale" | "rejected";
   reviewers: ReviewerRow[];
 };
@@ -202,6 +224,13 @@ export const panelState = async (
     state = "stale";
   }
 
+  // What a person is shown. The owner counts as a reviewer here even
+  // though the gate keeps them separate: somebody reading "2 of 3" is
+  // asking how many of the people this page is waiting on have said
+  // yes, and the owner is one of them.
+  const ownerCounted = ownerRequired || ownerRows.length > 0;
+  const ownerStaleNow = !ownerApproved && ownerStale;
+
   return {
     empty: named.length === 0 && !ownerRequired,
     requested: named.length,
@@ -210,8 +239,11 @@ export const panelState = async (
     ownerSource: source,
     ownerApproved,
     ownerNames: owners.map(nameOf),
+    total: named.length + (ownerCounted ? 1 : 0),
+    totalApproved: counts.approved + (ownerApproved ? 1 : 0),
+    totalStale: counts.stale + (ownerStaleNow ? 1 : 0),
     state,
-    reviewers: rows,
+    reviewers: rows.map((row) => ({ ...row, current: current(row) })),
   };
 };
 

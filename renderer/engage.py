@@ -24,11 +24,12 @@ from types import SimpleNamespace
 # Packages
 import flask
 import requests
+from bs4 import BeautifulSoup
 from renderer.settings import get_flask_env
 
 # Local
 from renderer.content import render_markdown
-from renderer.preview import is_preview_request
+from renderer.preview import has_preview_token, is_preview_request
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +65,33 @@ NOTIFICATION_CLASSES = {
 }
 
 
+def _marked(html, position):
+    """
+    The block's first element, tagged with where it sits in the CMS.
+
+    Only in a framed preview, where it gives the editor's pointer
+    something to find: hovering a section in the form scrolls the
+    preview to the block with the matching number.
+
+    A wrapper around the block would be simpler, and is what
+    `_cms/page.html` does — but a page's sections are strips, and an
+    engage body is prose. Its spacing comes from Vanilla's adjacent
+    sibling rules, between the last element of one block and the first
+    of the next, and a wrapper would break every one of them. The
+    preview has to look like the page, so the markup stays as it is and
+    gains one attribute.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    first = soup.find(True)
+
+    if first is None:
+        return html
+
+    first["data-cms-section"] = str(position)
+
+    return str(soup)
+
+
 def render_sections(sections):
     """
     The body, built from its blocks.
@@ -75,7 +103,12 @@ def render_sections(sections):
     """
     out = []
 
-    for section in sections or []:
+    # Numbered by where a block sits in the CMS's own list, not by what
+    # survives this loop, so an unknown block leaves a gap rather than
+    # shifting everything after it out of step with the form.
+    marked = flask.has_request_context() and has_preview_token()
+
+    for position, section in enumerate(sections or []):
         template = ENGAGE_TEMPLATES.get(section.get("__component"))
 
         if not template:
@@ -95,7 +128,9 @@ def render_sections(sections):
                 block.get("status") or "default", "p-notification"
             )
 
-        out.append(flask.render_template(template, block=block))
+        html = flask.render_template(template, block=block)
+
+        out.append(_marked(html, position) if marked else html)
 
     return "".join(out)
 

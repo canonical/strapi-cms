@@ -3,6 +3,7 @@ import type { Core } from "@strapi/strapi";
 import {
   comparableContent,
   contentSignature,
+  HANDLING_FIELDS,
   sameContent,
 } from "../versions";
 
@@ -63,30 +64,8 @@ const SUPER_ADMIN = "strapi-super-admin";
 /** Being able to publish a page is what exempts you from the rule below. */
 const PUBLISH_ACTION = "plugin::content-manager.explorer.publish";
 
-/**
- * Fields about the page's handling rather than its content. A decision
- * on a page, or the scheduler clearing its publish time, must not read
- * as a change to what was approved.
- */
-const NOT_CONTENT = [
-  "review_status",
-  "reviewed_by",
-  "reviewed_at",
-  "reviewed_signature",
-  "publish_at",
-  // A denormalised copy of `bubble`, which is counted already. Leaving
-  // it in counted the same fact twice, so putting the copy back in step
-  // with its relation read as an edit and lost the page its approval.
-  "bubble_slug",
-  // Who owns the page is about its handing, not its content. Changing
-  // it must not send an approved page back for review: handing a page
-  // to somebody else is exactly the moment you do not want to also
-  // invalidate the sign-off it already has.
-  "owner",
-];
-
 const signatureOf = (strapi: Core.Strapi, documentId: string) =>
-  contentSignature(strapi, documentId, NOT_CONTENT);
+  contentSignature(strapi, documentId, HANDLING_FIELDS);
 
 const currentUser = (strapi: Core.Strapi) => {
   const user = strapi.requestContext?.get()?.state?.user as
@@ -448,6 +427,17 @@ export const assertApproved = async (
           : "")
     );
   }
+
+  // The editor gets a sentence; the log gets the numbers behind it.
+  // A refusal the panel disagrees with is the hard one to chase, and
+  // without this the only trace of it is a 400 with a toast.
+  strapi.log.warn(
+    `Refused to publish ${page}: state=${state} ` +
+      `approved=${panel.totalApproved}/${panel.total} ` +
+      `stale=${panel.totalStale} rejected=${panel.rejected} ` +
+      `ownerRequired=${panel.ownerRequired} ` +
+      `ownerApproved=${panel.ownerApproved}`
+  );
 
   throw new errors.ApplicationError(
     state === "stale"

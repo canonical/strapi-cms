@@ -25,7 +25,7 @@ import flask
 import jinja2
 
 # Local
-from renderer import chrome, drafts, sites, sso
+from renderer import chrome, drafts, marketo, sites, sso
 from renderer.api import build_api
 from renderer.content import normalise_page
 from renderer.engage import CMSEngagePages, metadata_from_document
@@ -297,6 +297,15 @@ def _install_routes(app, strapi_api, engage):
                 strapi_api.get_routes(site=name) if strapi_api else []
             ),
         }
+
+    # Where the contact forms post. The form markup is ubuntu.com's own
+    # template and posts to its own path, so this answers on that path.
+    app.add_url_rule(
+        "/marketo/submit",
+        view_func=marketo.build_view(marketo.build_api()),
+        methods=["POST"],
+        endpoint="marketo_submit",
+    )
 
     app.add_url_rule(
         "/_cms/preview",

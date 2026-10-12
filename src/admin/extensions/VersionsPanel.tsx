@@ -1,34 +1,39 @@
 import * as React from "react";
 import { useTheme } from "styled-components";
-import { useFetchClient, useQueryParams } from "@strapi/strapi/admin";
-import {
-  buildValidParams,
-  unstable_useDocument,
-} from "@strapi/content-manager/strapi-admin";
+import { useFetchClient } from "@strapi/strapi/admin";
+import { unstable_useContentManagerContext as useContentManagerContext } from "@strapi/strapi/admin";
 import type { PanelComponent } from "@strapi/content-manager/strapi-admin";
 
 import { DOCUMENT_SAVED_EVENT } from "./documentEvents";
 import { useReviewOpen } from "./reviewState";
-import { requestPreviewRefresh } from "./previewEvents";
+import {
+  forDocument,
+  type Attribute,
+  type ComponentSchema,
+  type Row,
+} from "./formValues";
 
 /**
  * Version history for a page, navigated like undo/redo.
  *
- * Strapi's own Content History is an Enterprise feature and is off on this
- * install, so this reads the snapshots recorded by the version middleware
- * (src/versions). The arrows step through history and apply each snapshot
- * as they go; stepping does not append new entries, so moving back and
- * forth leaves the history exactly as it was.
+ * Strapi's own Content History is an Enterprise feature and is off on
+ * this install, so this reads the snapshots recorded by the version
+ * middleware (src/versions). The arrows step through history and put
+ * each version into the edit form.
  *
- * Which version the page is on comes from the server, not from an
- * assumption that it is the newest one: stepping back records nothing,
- * so a page opened later can be sitting anywhere in its history.
+ * Into the form, not onto the page. Stepping used to write the draft on
+ * the server — the only way to see an old version was to become it —
+ * and three things followed from that. Save had nothing left to do, so
+ * the button sat disabled and there was no way to confirm a revert.
+ * Nothing was appended to the history, so the revert left no trace.
+ * And the snapshot carried the page's review state with it, so looking
+ * at last week's version quietly undid this morning's approval.
  *
- * Applying a snapshot changes the page on the server, which leaves the
- * edit form holding the version it was showing before. The form is the
- * preview's source, so until it catches up the preview would render the
- * old content. Refetching the document puts both back in step, and
- * Strapi's form resets itself whenever its initial values change.
+ * Now a revert is an unsaved change like any other: look at it, keep it
+ * or navigate away from it, and Save commits it as a new version on top
+ * of the history rather than rewriting what is already there. The
+ * preview follows the form, so it updates as you step without anything
+ * being written.
  */
 
 type Version = {
@@ -79,28 +84,29 @@ const arrowStyle = (
 });
 
 type ContentProps = {
-  collectionType: string;
   documentId?: string;
-  model: string;
 };
 
 const VersionsPanelContent = ({
-  collectionType,
   documentId,
-  model,
 }: ContentProps) => {
   const theme = useTheme() as unknown as { colors?: Record<string, string> };
-  const { get, post } = useFetchClient();
-  const [{ query }] = useQueryParams();
+  const { get } = useFetchClient();
 
-  // The same arguments the edit view uses, so this subscribes to the
-  // document already in the cache rather than a second copy of it —
-  // refetching here is what brings the form up to date.
-  const params = React.useMemo(() => buildValidParams(query), [query]);
-  const { refetch } = unstable_useDocument(
-    { collectionType, model, documentId, params },
-    { skip: !documentId }
-  ) as unknown as { refetch?: () => Promise<unknown> };
+  // The form the edit view is already holding. Read from the content
+  // manager's context rather than a second `useForm`, which took down
+  // the whole panel column when it was tried.
+  const context = useContentManagerContext() as unknown as {
+    components?: Record<string, ComponentSchema>;
+    contentType?: { attributes?: Record<string, Attribute> };
+    form?: {
+      values?: Row;
+      modified?: boolean;
+      setValues?: (values: Row) => void;
+    };
+  };
+
+  const form = context?.form;
   const [versions, setVersions] = React.useState<Version[] | null>(null);
   const [index, setIndex] = React.useState(0);
   // null when the page matches no saved version: it has been edited and
@@ -151,7 +157,7 @@ const VersionsPanelContent = ({
   }, [load]);
 
   const step = async (delta: number) => {
-    if (!versions || !documentId) {
+    if (!versions || !documentId || !form?.setValues) {
       return;
     }
 
@@ -165,41 +171,32 @@ const VersionsPanelContent = ({
 
     setBusy(true);
 
-    // Spinner up now. The preview then waits for the restored version to
-    // reach the form rather than for a fixed delay, so it is showing the
-    // new content by the time the spinner stops.
-    requestPreviewRefresh("arm");
-
     try {
-      // record=false: navigating history must not rewrite it.
-      await post(
-        `/page-versions/${versions[next].documentId}/restore?record=false`
+      const response = await get(
+        `/page-versions/${versions[next].documentId}/content`
+      );
+      const content = (response?.data as { data?: Row })?.data;
+
+      if (!content) {
+        throw new Error();
+      }
+
+      // Into the form as an unsaved change. The preview renders from
+      // the form, so it follows along without anything being written,
+      // and Save is now the thing that commits the revert.
+      form.setValues(
+        forDocument(
+          context?.components ?? {},
+          context?.contentType?.attributes ?? {},
+          content
+        )
       );
 
       setIndex(next);
       setOnAVersion(true);
-
-      if (refetch) {
-        // Pulls the applied version into the form, so the preview has
-        // the right content to render when its spinner is up.
-        await refetch();
-
-        // The server is done. The preview waits for the restored values
-        // to reach the form before fetching the page, and gives up
-        // waiting shortly after this when they never will — which is
-        // what happens when the restored version matches the one
-        // already on screen.
-        requestPreviewRefresh("settle");
-      } else {
-        // Only if the content manager's document hook has moved: a
-        // reload is heavy-handed but still shows the right page.
-        window.location.reload();
-        return;
-      }
-
       setBusy(false);
     } catch {
-      setError("Could not apply that version.");
+      setError("Could not load that version.");
       setBusy(false);
     }
   };
@@ -291,8 +288,13 @@ const VersionsPanelContent = ({
       </p>
 
       {busy ? (
+        <p style={{ fontSize: "1.1rem", margin: 0, opacity: 0.8 }}>Loading…</p>
+      ) : null}
+
+      {!busy && form?.modified ? (
         <p style={{ fontSize: "1.1rem", margin: 0, opacity: 0.8 }}>
-          Applying…
+          Unsaved. Save to keep this version — it is added to the top of
+          the history, and nothing already there changes.
         </p>
       ) : null}
     </div>
@@ -302,11 +304,7 @@ const VersionsPanelContent = ({
 /** The collections that keep a version history. Mirrors `src/versions`. */
 const VERSIONED = ["api::page.page", "api::engage-page.engage-page"];
 
-export const VersionsPanel: PanelComponent = ({
-  collectionType,
-  documentId,
-  model,
-}) => {
+export const VersionsPanel: PanelComponent = ({ documentId, model }) => {
   // The decision card takes this slot while Pending approval is the tab
   // on show: a reviewer is deciding on the draft in front of them, not
   // stepping back through what it used to be.
@@ -323,9 +321,7 @@ export const VersionsPanel: PanelComponent = ({
     title: "Version history",
     content: (
       <VersionsPanelContent
-        collectionType={collectionType}
         documentId={documentId}
-        model={model}
       />
     ),
   };
