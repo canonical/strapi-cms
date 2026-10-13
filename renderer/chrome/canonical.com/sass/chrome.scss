@@ -1,0 +1,18 @@
+// canonical.com's stylesheet: the shared base, plus canonical.com's own
+// navigation. The brand colour and the two spacing variables are set
+// after Vanilla and before the patterns, which is where canonical.com's
+// own stylesheet sets them.
+@import "styles";
+
+$color-brand: #7c355d;
+$color-tabs-active-bar: $colors--light-theme--text-default;
+$nudge--small: 0.55rem;
+
+@import "pattern_navigation";
+@import "pattern_global-nav";
+
+@include canonical-p-navigation-mobile;
+@include canonical-p-navigation-dropdown-content;
+@include canonical-p-navigation-tab-panel;
+@include canonical-p-nojs-navigation;
+@include canonical-p-global-nav;
