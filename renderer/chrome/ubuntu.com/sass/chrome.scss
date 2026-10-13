@@ -1,0 +1,23 @@
+// ubuntu.com's stylesheet: the shared base, plus ubuntu.com's own
+// navigation built from its own partials.
+//
+// One sheet per site rather than a shared one plus a navigation
+// overlay. The navigation partials `@extend` Vanilla placeholders —
+// `%icon`, among others — and a placeholder only exists in the
+// stylesheet that emitted the pattern defining it, so an overlay built
+// against `@import`ed-but-not-included Vanilla fails to compile.
+//
+// The site's variables come first. Vanilla declares its own with
+// `!default`, so whatever is set before it wins, which is the order
+// ubuntu.com's own stylesheet uses and is why its navigation collapses
+// at 1250px rather than Vanilla's default.
+@import "global-settings";
+@import "styles";
+
+@import "pattern_navigation";
+@import "pattern_navigation-dropdown";
+
+@include ubuntu-p-navigation;
+@include ubuntu-p-navigation-dropdown;
+@include ubuntu-p-navigation-reduced;
+@include ubuntu-p-nojs-navigation;

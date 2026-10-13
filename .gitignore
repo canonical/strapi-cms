@@ -151,3 +151,7 @@ renderer/static/js/dist/
 
 # `task dump` writes this
 backup.sql
+
+# Each site's chrome lives in a directory named after its domain, which
+# `*.com` above (meant for DOS executables) would otherwise swallow.
+!renderer/chrome/*.com/

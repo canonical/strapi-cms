@@ -1,0 +1,14 @@
+// cn.ubuntu.com's stylesheet. Its navigation partials carry the same
+// mixin names as ubuntu.com's — they were forked from them — but the
+// files differ, so they are built separately rather than shared.
+// cn.ubuntu.com's own variables first, for the same reason as
+// ubuntu.com's: Vanilla declares its with `!default`.
+@import "settings";
+@import "styles";
+
+@import "pattern_navigation";
+@import "pattern_navigation-dropdown";
+
+@include ubuntu-p-navigation;
+@include ubuntu-p-navigation-dropdown;
+@include ubuntu-p-navigation-reduced;

@@ -1,0 +1,233 @@
+{% set breadcrumbs = get_secondary_navigation(request.path).breadcrumbs %}
+<header id="navigation"
+        data-nosnippet
+        class="p-navigation--sliding is-dark {% if breadcrumbs and breadcrumbs.children or breadcrumbs.grandchildren %}is-reduced {% elif breadcrumbs == 'tutorials' %}is-reduced{% endif %}">
+
+  {% block header_banner %}
+    <div class="p-navigation__row--25-75">
+      <div class="p-navigation__banner">
+        <div class="p-navigation__tagged-logo">
+          <a class="p-navigation__link" href="/">
+            {% if breadcrumbs and breadcrumbs.children or breadcrumbs.grandchildren %}
+              Canonical Ubuntu
+            {% elif breadcrumbs == "tutorials" %}
+              Canonical Ubuntu
+            {% else %}
+              <div class="p-navigation__logo-tag">
+                <img class="p-navigation__logo-icon"
+                     src="https://assets.ubuntu.com/v1/82818827-CoF_white.svg"
+                     alt="" />
+              </div>
+              <span class="p-navigation__logo-title">Canonical Ubuntu</span>
+            {% endif %}
+          </a>
+        </div>
+        <ul class="p-navigation__items">
+          <li class="p-navigation__item">
+            <a href="/search"
+               class="js-search-button p-navigation__link--search-toggle"
+               aria-label="Search"></a>
+          </li>
+          <li class="p-navigation__item">
+            <a href="/navigation" class="js-menu-button p-navigation__link">Menu</a>
+          </li>
+        </ul>
+      </div>
+      <nav class="p-navigation__nav js-show-nav" aria-label="Categories">
+        <ul class="p-navigation__items" role="menu">
+          <li class="p-navigation__item--dropdown-toggle"
+              id="products"
+              data-js-dropdown-url="/templates/navigation/products">
+            <a class="p-navigation__link"
+               role="menuitem"
+               href="/navigation#products-navigation"
+               aria-controls="products-content"
+               tabindex="0">Products</a>
+          </li>
+          <li class="p-navigation__item--dropdown-toggle"
+              id="use-case"
+              data-js-dropdown-url="/templates/navigation/use-case">
+            <a class="p-navigation__link"
+               role="menuitem"
+               href="/navigation#use-case-navigation"
+               aria-controls="use-case-content"
+               tabindex="0">Use cases</a>
+          </li>
+          <li class="p-navigation__item--dropdown-toggle"
+              id="support"
+              data-js-dropdown-url="/templates/navigation/support">
+            <a class="p-navigation__link"
+               role="menuitem"
+               href="/navigation#support-navigation"
+               aria-controls="support-content"
+               tabindex="0">Support</a>
+          </li>
+          <li class="p-navigation__item--dropdown-toggle"
+              id="community"
+              data-js-dropdown-url="/templates/navigation/community">
+            <a class="p-navigation__link"
+               role="menuitem"
+               href="/navigation#community-navigation"
+               aria-controls="community-content"
+               tabindex="0">Community</a>
+          </li>
+          <li class="p-navigation__item--dropdown-toggle"
+              id="download-ubuntu"
+              data-js-dropdown-url="/templates/navigation/download-ubuntu">
+            <a class="p-navigation__link"
+               role="menuitem"
+               href="/navigation#download-ubuntu-navigation"
+               aria-controls="download-ubuntu-content"
+               tabindex="0">Get Ubuntu</a>
+          </li>
+          <li class="p-navigation__item--dropdown-toggle"
+              id="careers"
+              data-js-dropdown-url="/templates/navigation/careers">
+            <a class="p-navigation__link"
+               role="menuitem"
+               href="/navigation#careers-navigation"
+               aria-controls="careers-content"
+               tabindex="0">Careers</a>
+          </li>
+          <li class="p-navigation__item--dropdown-toggle global-nav-mobile global-nav"
+              role="menuitem"
+              id="all-canonical"></li>
+          <li class="p-navigation__item--dropdown-toggle js-account"
+              id="canonical-login"></li>
+          <li class="p-navigation__item">
+            <a href="/search"
+               aria-label="Search"
+               class="js-search-button p-navigation__link--search-toggle"></a>
+          </li>
+        </ul>
+        <div class="p-navigation__search">
+          <form action="/search" class="p-search-box is-light js-search-form">
+            <!-- honeypot search input -->
+            <input type="search"
+                    id="search"
+                    class="p-search-box__input u-hide "
+                    name="search"
+                    placeholder="Search our sites"
+                    aria-label="Search our sites"
+                    value=""/>
+            <!-- end of honeypot search input -->
+            <input type="search"
+                   class="p-search-box__input"
+                   name="q"
+                   placeholder="Search our sites"
+                   required=""
+                   aria-label="Search our sites" />
+            <button type="reset" class="p-search-box__reset" aria-label="Clear search">
+              <i class="p-icon--close"></i>
+            </button>
+            <button type="submit" class="p-search-box__button" aria-label="Submit search">
+              <i class="p-icon--search"></i>
+            </button>
+          </form>
+        </div>
+      </nav>
+    </div>
+  {% endblock header_banner %}
+  <div class="p-navigation__search-overlay"></div>
+  <div id="control-height"></div>
+</header>
+<div class="dropdown-window-overlay fade-animation"></div>
+<div class="dropdown-window  is-dark slide-animation {% if breadcrumbs and breadcrumbs.children or breadcrumbs.grandchildren %}is-reduced {% elif breadcrumbs == 'tutorials' %}is-reduced{% endif %}"
+     data-nosnippet>
+  <div class="u-hide dropdown-content-desktop" id="products-content"></div>
+  <div class="u-hide dropdown-content-desktop" id="use-case-content"></div>
+  <div class="u-hide dropdown-content-desktop" id="support-content"></div>
+  <div class="u-hide dropdown-content-desktop" id="community-content"></div>
+  <div class="u-hide dropdown-content-desktop" id="download-ubuntu-content"></div>
+  <div class="u-hide dropdown-content-desktop" id="careers-content"></div>
+  <div class="u-hide dropdown-content-desktop global-nav-desktop"
+       id="all-canonical-content"></div>
+</div>
+{% if not(hide_subnav == True) %}
+  {% if breadcrumbs and breadcrumbs.children or breadcrumbs.grandchildren %}
+    <div id="secondary-navigation" class="p-navigation is-secondary is-dark" data-nosnippet>
+      <div class="p-navigation__row--25-75">
+        <div class="p-navigation__banner">
+          <div class="p-navigation__tagged-logo">
+            <a class="p-navigation__link" href="{{ breadcrumbs.section.path }}">
+              <div class="p-navigation__logo-tag">
+                <img class="p-navigation__logo-icon"
+                     src="https://assets.ubuntu.com/v1/82818827-CoF_white.svg"
+                     alt="" />
+              </div>
+              <span class="p-navigation__logo-title">{{ breadcrumbs.section.title | replace(' ', '&nbsp;') | safe }}</span>
+            </a>
+          </div>
+          {% if breadcrumbs.children %}
+            {% if not (breadcrumbs.children | length == 1 and breadcrumbs.children[0].title == "Overview") %}
+              <a href="#" class="p-navigation__toggle--open" title="Toggle navigation"><i class="p-icon--chevron-down is-light"></i></a>
+            {% endif %}
+          {% endif %}
+        </div>
+
+        <nav class="p-navigation__nav"
+             aria-label="{{ breadcrumbs.section.title | replace(' ', '&nbsp;') | safe }} navigation">
+          {% if breadcrumbs.children %}
+            <ul class="p-navigation__items">
+              {% for child in breadcrumbs.children %}
+                {% if child.title != "Overview" %}
+                  {% if child.path == '/blog/topics' %}
+                    <li class="p-navigation__item  {% if child.active %}is-selected{% endif %}"
+                        style="position: relative">
+                      <a aria-controls="#topics"
+                         data-trigger="hover"
+                         class="p-navigation__link  p-contextual-menu__toggle"
+                         href="#">{{ child.title }}</a>
+                      <span class="p-contextual-menu__dropdown"
+                            id="topics"
+                            aria-hidden="true"
+                            aria-label="submenu"
+                            style="position: absolute;
+                                   font-size: .875rem">
+                        <span class="p-contextual-menu__group">
+                          {% for item in child.children %}
+                            <a href="{{ item.path }}"
+                               class="p-contextual-menu__link breadcrumbs p-link--soft">{{ item.title }}</a>
+                          {% endfor %}
+                        </span>
+                      </span>
+                    </li>
+                  {% elif child.path != '/blog/archives' %}
+                    {% set has_access = not child.login_required or child.login_required and user_info %}
+                    {% if has_access %}
+                      {% if breadcrumbs.section.title == "Ubuntu Pro Distributor" and child.title == "Docs" or child.title == "Discourse" %}
+                        <li class="p-navigation__item {% if child.active %}is-selected{% endif %}">
+                          <a class="p-navigation__link"
+                            href="{{ child.path }}" target="_blank"
+                            {% if child.active %}aria-current="page"{% endif %}>{{
+                          child.title }}</a>
+                        </li>
+                      {% else %}
+                      <li class="p-navigation__item {% if child.active %}is-selected{% endif %}">
+                        <a class="p-navigation__link"
+                           href="{{ child.path }}"
+                           {% if child.active %}aria-current="page"{% endif %}>{{
+                        child.title }}</a>
+                      </li>
+                      {% endif %}
+                    {% endif %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+
+              {% for child in breadcrumbs.children %}
+                {% if child.path == "/blog/topics" %}
+                  {% for item in child.children %}
+                    <li class="p-navigation__item u-hide--medium u-hide--large {% if request.path == item.path %}is-selected{% endif %}">
+                      <a class="p-navigation__link" href="{{ item.path }}">{{ item.title }}</a>
+                    </li>
+                  {% endfor %}
+                {% endif %}
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </nav>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}

@@ -1,0 +1,528 @@
+# -- Format example --
+#
+# page-name:
+#   title: Page title
+#   path: /page-url
+#
+#   parent: (optional)
+#     - title: Parent navigation title
+#     - path: /parent-page-url
+#
+#   children:
+#     - title: Overview
+#       path: /page-url (note this is the same as the page's url)
+#       paths: [/other-page-url] (note these are URLs to keep the title in active state)
+#     - title: Child page
+#       path: /child-page-url
+
+ai:
+  title: AI
+  path: /solutions/ai
+
+  children:
+    - title: Overview
+      path: /solutions/ai
+    - title: AI infrastructure
+      path: /solutions/ai/infrastructure
+    - title: Edge AI
+      path: /solutions/ai/edge
+    - title: MLOps
+      path: /mlops
+
+data:
+  title: Data
+  path: /data
+
+  children:
+    - title: Portfolio
+      path: /data
+    - title: Services
+      path: /data/services
+
+services:
+  title: Data
+  path: /data
+
+  children:
+    - title: Overview
+      path: /data/services
+    - title: Portfolio
+      path: /data
+    - title: Services
+      path: /data/services
+
+cassandra:
+  title: Data
+  path: /data
+  match: /data/cassandra
+
+  children:
+    - title: Services
+      path: /data/services
+    - title: Overview
+      path: /data/cassandra
+    - title: Docs
+      path: https://canonical-charmed-cassandra.readthedocs-hosted.com/latest/
+
+careers:
+  title: Careers
+  path: /careers
+
+  children:
+    - title: Jobs
+      path: /careers/all
+    - title: Hiring process
+      path: /careers/hiring-process
+    - title: Culture
+      path: /careers/company-culture
+    - title: Early careers
+      path: /careers/early-careers
+
+etcd:
+  title: Data
+  path: /data
+  match: /data/etcd
+
+  children:
+    - title: Services
+      path: /data/services
+    - title: Overview
+      path: /data/etcd
+    - title: Docs
+      path: https://canonical-charmed-etcd.readthedocs-hosted.com/
+
+kafka:
+  title: Data
+  path: /data
+  match: /data/kafka
+
+  children:
+    - title: Services
+      path: /data/services
+    - title: Docs
+      path: /data/kafka/docs
+
+ceph:
+  title: Ceph
+  path: /ceph
+
+  children:
+    - title: Support
+      path: /ceph/support
+
+legal:
+  title: Legal
+  path: /legal
+
+  children:
+    - title: Overview
+      path: /legal
+    - title: Terms and policies
+      path: /legal/terms-and-policies
+    - title: Data privacy
+      path: /legal/data-privacy
+    - title: Trademarks
+      path: /legal/trademarks
+    - title: Ubuntu Pro
+      path: /legal/ubuntu-pro
+    - title: Contributors
+      path: /legal/contributors
+
+lxd:
+  title: LXD
+  path: /lxd
+
+  children:
+    - title: Install
+      path: /lxd/install
+    - title: Manage
+      path: /lxd/manage
+    - title: Docs
+      path: /lxd/docs
+    - title: Forum
+      path: https://discourse.ubuntu.com/c/lxd/126?_ga=2.69179345.1978494405.1700868870-354120313.1700868870
+
+mlops:
+  title: MLOps
+  path: /mlops
+
+  children:
+    - title: Kubeflow
+      path: /mlops/kubeflow
+    - title: MLFlow
+      path: /mlops/mlflow
+    - title: Feast
+      path: /mlops/feast
+
+mongodb:
+  title: MongoDB
+  path: /data/mongodb
+
+  parent:
+    - title: All data solutions
+    - path: /data
+
+  children:
+    - title: Overview
+      path: /data/mongodb
+    - title: What is MongoDB
+      path: /data/mongodb/what-is-mongodb
+    - title: Managed
+      path: /data/mongodb/managed
+    - title: Support
+      path: /data/mongodb/support
+    - title: Docs
+      path: /data/mongodb/docs
+
+microcloud:
+  title: MicroCloud
+  path: /microcloud
+  icon: https://assets.ubuntu.com/v1/6eb42b12-microcloud-logomark.svg
+
+  children:
+    - title: What is MicroCloud
+      path: /microcloud/what-is-microcloud
+    - title: Resources
+      path: /microcloud/resources
+    - title: Docs
+      path: /microcloud/docs/
+
+microk8s:
+  title: MicroK8s
+  path: /microk8s
+
+  children:
+    - title: Features
+      path: /microk8s/features
+    - title: Compare
+      path: /microk8s/compare
+    - title: Tutorials
+      path: /microk8s/tutorials
+    - title: Docs
+      path: /microk8s/docs
+    - title: Resources
+      path: /microk8s/resources
+    - title: Community
+      path: https://discuss.kubernetes.io/c/general-discussions/microk8s/26
+
+microstack:
+  title: MicroStack
+  path: /microstack
+
+  children:
+    - title: Docs
+      path: /microstack/docs
+    - title: Chat
+      path: https://matrix.to/#/#openstack-sunbeam:ubuntu.com
+    - title: Contribute
+      path: https://github.com/canonical/snap-openstack
+    - title: Report a bug
+      path: https://bugs.launchpad.net/snap-openstack/+filebug
+    - title: Get commercial support
+      path: https://ubuntu.com/pro
+
+multipass:
+  title: Multipass
+  path: /multipass
+
+  children:
+    - title: Install
+      path: /multipass/install
+    - title: Docs
+      path: https://documentation.ubuntu.com/multipass
+
+opensearch:
+  title: Data
+  path: /data
+  match: /data/opensearch
+
+  children:
+    - title: Services
+      path: /data/services
+    - title: Docs
+      path: /data/opensearch/docs
+
+openstack:
+  title: OpenStack
+  path: /openstack
+
+  children:
+    - title: Overview
+      path: /openstack
+    - title: Features
+      path: /openstack/features
+    - title: Architecture
+      path: /openstack/architecture
+    - title: Compare
+      path: /openstack/compare
+    - title: Support
+      path: /openstack/support
+    - title: Resources
+      path: /openstack/resources
+    - title: Docs
+      path: https://canonical-openstack.readthedocs-hosted.com/en/latest/
+
+postgresql:
+  title: PostgreSQL
+  path: /data/postgresql
+
+  parent:
+    - title: All data solutions
+    - path: /data
+
+  children:
+    - title: Overview
+      path: /data/postgresql
+    - title: What is PostgreSQL
+      path: /data/postgresql/what-is-postgresql
+    - title: Managed
+      path: /data/postgresql/managed
+    - title: Support
+      path: /data/postgresql/support
+    - title: Docs
+      path: /data/postgresql/docs
+
+valkey:
+  title: Valkey
+  path: /data/valkey
+
+  parent:
+    - title: All data solutions
+    - path: /data
+
+  children:
+    - title: Overview
+      path: /data/valkey
+    - title: What is Valkey
+      path: /data/valkey/what-is-valkey
+    - title: Docs
+      path: /data/valkey/docs
+
+mysql:
+  title: MySQL
+  path: /data/mysql
+
+  parent:
+    - title: All data solutions
+    - path: /data
+
+  children:
+    - title: Overview
+      path: /data/mysql
+    - title: Managed
+      path: /data/mysql/managed
+    - title: Support
+      path: /data/mysql/support
+    - title: Docs
+      path: /data/mysql/docs
+
+spark:
+  title: Spark
+  path: /data/spark
+
+  parent:
+    - title: All data solutions
+    - path: /data
+
+  children:
+    - title: Overview
+      path: /data/spark
+    - title: What is Spark
+      path: /data/spark/what-is-spark
+    - title: Managed
+      path: /data/spark/managed
+    - title: Support
+      path: /data/spark/support
+    - title: Docs
+      path: /data/spark/docs
+
+telco:
+  title: Telco
+  path: /solutions/telco
+
+  children:
+    - title: 5G Core
+      path: /solutions/telco/5g-core
+    - title: 5G Edge
+      path: /solutions/telco/5g-edge
+    - title: Open RAN
+      path: /solutions/telco/open-ran
+
+data-and-ai:
+  title: Data & AI
+  path: /solutions/data-and-ai
+
+  children:
+    - title: Overview
+      path: /solutions/data-and-ai
+    - title: Data warehouse
+      path: /data/warehouse
+    - title: Data lakehouse
+      path: /data/lakehouse
+    - title: Data streaming
+      path: /data/streaming
+    - title: AI solutions
+      path: /solutions/ai
+
+observability:
+  title: Observability
+  path: /observability
+
+  children:
+    - title: Overview
+      path: /observability
+    - title: What is observability
+      path: /observability/what-is-observability
+    - title: Managed
+      path: /observability/managed
+
+dqlite:
+  title: Dqlite
+  path: /dqlite
+
+  children:
+    - title: Docs
+      path: /dqlite/docs
+    - title: Discourse
+      path: https://discourse.dqlite.io
+    - title: Code
+      path: https://github.com/canonical/dqlite
+    - title: Bugs
+      path: https://github.com/canonical/dqlite/issues
+
+anbox-cloud:
+  title: Anbox Cloud
+  path: /anbox-cloud
+
+  children:
+    - title: Install
+      path: https://documentation.ubuntu.com/anbox-cloud/howto/install-appliance/landing/
+    - title: Docs
+      path: https://documentation.ubuntu.com/anbox-cloud/
+    - title: Forum
+      path: https://discourse.ubuntu.com/c/project/anbox-user/148
+
+financial-services:
+  title: Financial Services
+  path: /solutions/financial-services
+
+infrastructure:
+  title: Infrastructure
+  path: /solutions/infrastructure
+
+  children:
+    - title: Sovereign cloud
+      path: /solutions/infrastructure/sovereign-cloud
+    - title: Edge computing
+      path: /solutions/infrastructure/edge-computing
+    - title: Virtualization solutions
+      path: /solutions/infrastructure/virtualization-solutions
+
+automotive:
+  title: Automotive
+  path: /solutions/automotive
+
+  children:
+    - title: Overview
+      path: /solutions/automotive
+
+maas:
+  title: MAAS
+  path: /maas
+  icon: https://assets.ubuntu.com/v1/0a863174-MAAS+logomark+only.svg
+
+  children:
+    - title: Overview
+      path: /maas
+    - title: How MAAS works
+      path: /maas/how-maas-works
+    - title: Install
+      path: /maas/docs/how-to-get-maas-up-and-running
+    - title: Docs
+      path: /maas/docs
+    - title: Features
+      path: /maas/features
+    - title: Tutorials
+      path: /maas/tutorials
+
+mir:
+  title: Mir Display Server
+  path: /mir
+
+  children:
+    - title: Overview
+      path: /mir
+    - title: Tutorials
+      path: /mir/docs/tutorials
+    - title: Docs
+      path: /mir/docs
+    - title: Community
+      path: https://discourse.ubuntu.com/c/mir/15
+
+kubeflow:
+  title: Kubeflow
+  path: /mlops/kubeflow
+
+  children:
+    - title: Overview
+      path: /mlops/kubeflow
+    - title: What is Kubeflow
+      path: /mlops/kubeflow/what-is-kubeflow
+    - title: Docs
+      path: https://documentation.ubuntu.com/charmed-kubeflow/
+
+jaas:
+  title: JAAS
+  path: /jaas
+
+  children:
+    - title: Overview
+      path: /jaas
+    - title: Juju
+      path: /juju
+    - title: Charmhub
+      path: https://charmhub.io
+    - title: Docs
+      path: https://documentation.ubuntu.com/jaas
+
+juju:
+  title: Juju
+  path: /juju
+
+  children:
+    - title: Overview
+      path: /juju
+    - title: How Juju works
+      path: /juju/why-juju
+      paths:
+        [/juju/juju-architecture, /juju/charms-architecture, /juju/integrations]
+    - title: Charmhub
+      path: https://charmhub.io
+    - title: JAAS
+      path: /jaas
+    - title: Community
+      path: /juju/charmhub-community
+    - title: Docs
+      path: /juju/docs
+    - title: Blog
+      path: https://ubuntu.com/blog/tag/juju
+
+canonical-academy:
+  title: Academy
+  path: /academy
+
+  children:
+    - title: Exam content
+      path: /academy/exam-content
+    - title: Study guide
+      path: /academy/self-study
+    - title: Exam guide
+      path: /academy/exam-guide
+
+events:
+  title: Canonical Events
+  path: /events
+
+  children:
+    - title: Canonical Days
+      path: /events/canonical-days
