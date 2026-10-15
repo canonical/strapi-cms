@@ -28,6 +28,11 @@ parts:
     npm-node-version: "22.14.0"
     override-build: |
       craftctl default
+      # The global install above puts dependencies under the install prefix,
+      # not in the build dir, so install them here to make `strapi` available.
+      # A local run can pass without this thanks to a leftover node_modules.
+      export PATH="${CRAFT_PART_INSTALL}/bin:${PATH}"
+      npm ci
       npm run build
       mkdir -p "${CRAFT_PART_INSTALL}/lib/node_modules/strapi/dist"
       cp -r dist/. "${CRAFT_PART_INSTALL}/lib/node_modules/strapi/dist/"
