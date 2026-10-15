@@ -1,0 +1,116 @@
+name: Deploy to PS7
+description: Deploy the strapi cms charm to a ProdStack 7 Juju model using JAAS OAuth credentials.
+
+inputs:
+  strapi-image-url:
+    description: "Full GHCR image URL of the strapi-cms rock"
+    required: true
+  renderer-image-url:
+    description: "Full GHCR image URL of the renderer rock"
+    required: true
+  strapi-app-name:
+    description: "Juju application name of the strapi-cms charm"
+    required: true
+  renderer-app-name:
+    description: "Juju application name of the renderer charm"
+    required: false
+    default: "renderer"
+  controller-name:
+    description: "Juju controller name"
+    required: true
+  controller-address:
+    description: "Juju controller address for juju login"
+    required: true
+  model-name:
+    description: "Juju model short name"
+    required: true
+  juju-version:
+    description: "Juju snap channel"
+    required: false
+    default: "3/stable"
+  juju-client-id:
+    description: "JAAS OAuth client id"
+    required: true
+  juju-client-secret:
+    description: "JAAS OAuth client secret"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install Juju
+      shell: bash
+      env:
+        JUJU_VERSION: ${{ inputs.juju-version }}
+      run: sudo snap install juju --channel="$JUJU_VERSION"
+
+    - name: Download strapi-cms charm artifact
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      with:
+        name: charm-strapi-cms-k8s
+        path: charms/strapi-cms-k8s
+
+    - name: Download renderer charm artifact
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      with:
+        name: charm-renderer-k8s
+        path: charms/renderer-k8s
+
+    - name: Authenticate with JAAS
+      shell: bash
+      env:
+        JUJU_CLIENT_ID: ${{ inputs.juju-client-id }}
+        JUJU_CLIENT_SECRET: ${{ inputs.juju-client-secret }}
+        JUJU_CONTROLLER_ADDRESS: ${{ inputs.controller-address }}
+        JUJU_CONTROLLER_NAME: ${{ inputs.controller-name }}
+      run: |
+        set -e
+        juju login "$JUJU_CONTROLLER_ADDRESS" -c "$JUJU_CONTROLLER_NAME" --debug
+
+    - name: Switch to model
+      shell: bash
+      env:
+        JUJU_CLIENT_ID: ${{ inputs.juju-client-id }}
+        JUJU_CLIENT_SECRET: ${{ inputs.juju-client-secret }}
+        JUJU_CONTROLLER_NAME: ${{ inputs.controller-name }}
+        JUJU_MODEL_NAME: ${{ inputs.model-name }}
+      run: |
+        set -e
+        FULL_MODEL=$(juju models -c "$JUJU_CONTROLLER_NAME" --format json | \
+          jq -r --arg model "$JUJU_MODEL_NAME" '.models[] | select(.["short-name"] == $model) | .name')
+        if [ -z "$FULL_MODEL" ]; then
+          echo "::error::No model matching short-name '$JUJU_MODEL_NAME' found on controller '$JUJU_CONTROLLER_NAME'"
+          exit 1
+        fi
+        juju switch "$JUJU_CONTROLLER_NAME:${FULL_MODEL}"
+
+    - name: Deploy charms
+      shell: bash
+      env:
+        JUJU_CLIENT_ID: ${{ inputs.juju-client-id }}
+        JUJU_CLIENT_SECRET: ${{ inputs.juju-client-secret }}
+        STRAPI_APP_NAME: ${{ inputs.strapi-app-name }}
+        RENDERER_APP_NAME: ${{ inputs.renderer-app-name }}
+        STRAPI_IMAGE_URL: ${{ inputs.strapi-image-url }}
+        RENDERER_IMAGE_URL: ${{ inputs.renderer-image-url }}
+      run: |
+        set -e
+        deploy_or_refresh() {
+          local app="$1" dir="$2" resource="$3" image="$4"
+          local charm
+          charm=$(ls ./charms/"$dir"/*.charm | head -1)
+          if juju show-application "$app" &>/dev/null; then
+            juju refresh "$app" --path="$charm" --resource "$resource=$image"
+          else
+            juju deploy "$charm" "$app" --resource "$resource=$image"
+          fi
+        }
+        deploy_or_refresh "$STRAPI_APP_NAME" strapi-cms-k8s strapi-image "$STRAPI_IMAGE_URL"
+        deploy_or_refresh "$RENDERER_APP_NAME" renderer-k8s renderer-image "$RENDERER_IMAGE_URL"
+
+        # Fails harmlessly if the relation already exists
+        juju integrate "$RENDERER_APP_NAME:cms" "$STRAPI_APP_NAME:cms" || true
+
+        for app in "$STRAPI_APP_NAME" "$RENDERER_APP_NAME"; do
+          juju wait-for application "$app" --query="name=='$app' && (status=='active' || status=='idle')"
+        done

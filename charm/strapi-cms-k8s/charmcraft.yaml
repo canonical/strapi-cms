@@ -1,0 +1,80 @@
+name: strapi-cms-k8s
+type: charm
+title: Strapi CMS
+summary: Strapi headless CMS for ubuntu.com, canonical.com, jp.ubuntu.com and cn.ubuntu.com.
+description: |
+  Sidecar charm for the Strapi CMS rock built from `rockcraft.yaml`.
+
+  Needs a PostgreSQL database (integrate with `postgresql-k8s` from
+  Charmhub). Generates and owns the CMS secrets, and shares the preview
+  token and SSO secret with the renderer over the `cms` relation.
+
+base: ubuntu@24.04
+platforms:
+  amd64:
+
+parts:
+  charm:
+    plugin: charm
+    source: .
+    charm-requirements: [requirements.txt]
+
+assumes:
+  - k8s-api
+
+containers:
+  strapi:
+    resource: strapi-image
+
+resources:
+  strapi-image:
+    type: oci-image
+    description: OCI image of the Strapi CMS (strapi-cms_0.1_amd64.rock).
+
+requires:
+  database:
+    interface: postgresql_client
+    limit: 1
+
+provides:
+  cms:
+    interface: strapi_cms
+
+config:
+  options:
+    public-url:
+      type: string
+      default: http://localhost:1337
+      description: |
+        Address a browser uses to reach the CMS (STRAPI_PUBLIC_URL). Used
+        to build the SSO callback. Set it to the ingress URL.
+    renderer-url:
+      type: string
+      default: http://localhost:8067
+      description: |
+        Address a browser uses to reach the renderer (WEBSITE_URL). Hosts
+        the SSO login and the preview panel.
+    ubuntu-com-url:
+      type: string
+      default: ""
+      description: Preview and cache-purge address for ubuntu.com. Defaults to renderer-url.
+    canonical-com-url:
+      type: string
+      default: ""
+      description: Preview and cache-purge address for canonical.com. Defaults to renderer-url.
+    jp-ubuntu-com-url:
+      type: string
+      default: ""
+      description: Preview and cache-purge address for jp.ubuntu.com. Defaults to renderer-url.
+    cn-ubuntu-com-url:
+      type: string
+      default: ""
+      description: Preview and cache-purge address for cn.ubuntu.com. Defaults to renderer-url.
+    seed-example-page:
+      type: boolean
+      default: false
+      description: Seed example bubbles and pages (SEED_EXAMPLE_PAGE). Skips any that already exist.
+    database-name:
+      type: string
+      default: strapi
+      description: Name of the database requested from PostgreSQL. Changing it later does not move data.

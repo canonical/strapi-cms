@@ -1,0 +1,72 @@
+name: Deploy
+
+run-name: Deploy ${{ inputs.commit || inputs.branch || github.ref_name }}
+
+# Orchestrator: packs the rocks + charms (via pack.yaml) and fans out
+# to PS7
+# (deploy-ps7.yaml). 
+on:
+  push:
+    branches:
+      - main
+      - charm
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to deploy"
+        required: true
+        type: string
+        default: "main"
+      commit:
+        description: "Commit SHA to deploy (optional, defaults to tip of branch)"
+        required: false
+        type: string
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options:
+          - staging
+        default: staging
+      target:
+        description: "Target cloud"
+        required: true
+        type: choice
+        options:
+          - ps7
+        default: ps7
+      force-charm-rebuild:
+        description: "Bypass the charm cache and force a rebuild"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  pack:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/pack.yaml
+    with:
+      ref: ${{ inputs.commit || inputs.branch || github.sha }}
+      force-charm-rebuild: ${{ inputs.force-charm-rebuild == true }}
+
+  ps7:
+    needs: pack
+    if: >-
+      ${{ github.event_name == 'push'
+      || inputs.target == 'ps7' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-ps7.yaml
+    secrets: inherit
+    with:
+      strapi-image-url: ${{ needs.pack.outputs.strapi_image_url }}
+      renderer-image-url: ${{ needs.pack.outputs.renderer_image_url }}
+      environment: ${{ inputs.environment || 'staging' }}
