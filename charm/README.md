@@ -27,7 +27,13 @@ juju integrate strapi-cms:database postgresql-k8s
 juju integrate renderer:cms strapi-cms:cms
 ```
 
-Behind an ingress (e.g. `traefik-k8s`), tell each charm the public addresses:
+Behind an ingress, integrate the CMS with an ingress provider (`traefik-k8s`, or `ingress-configurator` in front of HAProxy); its URL then becomes `STRAPI_PUBLIC_URL`:
+
+```bash
+juju integrate strapi-cms:ingress ingress-configurator:ingress
+```
+
+The renderer address and any setup without an ingress relation still use config:
 
 ```bash
 juju config strapi-cms public-url=https://cms.example.com renderer-url=https://www.example.com

@@ -35,6 +35,9 @@ requires:
   database:
     interface: postgresql_client
     limit: 1
+  ingress:
+    interface: ingress
+    limit: 1
 
 provides:
   cms:
@@ -47,7 +50,8 @@ config:
       default: http://localhost:1337
       description: |
         Address a browser uses to reach the CMS (STRAPI_PUBLIC_URL). Used
-        to build the SSO callback. Set it to the ingress URL.
+        to build the SSO callback. Overridden by the URL from the `ingress` relation when one is
+        established.
     renderer-url:
       type: string
       default: http://localhost:8067

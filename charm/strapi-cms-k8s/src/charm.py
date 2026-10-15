@@ -13,6 +13,7 @@ import logging
 import secrets
 
 import ops
+from charms.traefik_k8s.v2.ingress import IngressPerAppRequirer
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +47,9 @@ class StrapiCmsCharm(ops.CharmBase):
     def __init__(self, framework: ops.Framework):
         super().__init__(framework)
         self.container = self.unit.get_container(CONTAINER)
+        self.ingress = IngressPerAppRequirer(
+            self, port=PORT, strip_prefix=False, redirect_https=False
+        )
 
         for event in (
             self.on.install,
@@ -60,6 +64,8 @@ class StrapiCmsCharm(ops.CharmBase):
             self.on.secret_changed,
         ):
             framework.observe(event, self._reconcile)
+        framework.observe(self.ingress.on.ready, self._reconcile)
+        framework.observe(self.ingress.on.revoked, self._reconcile)
         framework.observe(
             self.on.database_relation_created, self._on_database_created
         )
@@ -160,7 +166,7 @@ class StrapiCmsCharm(ops.CharmBase):
             "ENCRYPTION_KEY": internal["encryption-key"],
             "PREVIEW_TOKEN": shared["preview-token"],
             "CMS_SSO_SECRET": shared["sso-secret"],
-            "STRAPI_PUBLIC_URL": cfg["public-url"],
+            "STRAPI_PUBLIC_URL": self.ingress.url or cfg["public-url"],
             "WEBSITE_URL": renderer,
             "UBUNTU_COM_URL": cfg["ubuntu-com-url"] or renderer,
             "CANONICAL_COM_URL": cfg["canonical-com-url"] or renderer,
