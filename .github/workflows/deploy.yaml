@@ -9,7 +9,6 @@ on:
   push:
     branches:
       - main
-      - charm
   workflow_dispatch:
     inputs:
       branch:
