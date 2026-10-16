@@ -48,7 +48,11 @@ class StrapiCmsCharm(ops.CharmBase):
         super().__init__(framework)
         self.container = self.unit.get_container(CONTAINER)
         self.ingress = IngressPerAppRequirer(
-            self, port=PORT, strip_prefix=False, redirect_https=False
+            self,
+            port=PORT,
+            host=f"{self.app.name}.{self.model.name}.svc.cluster.local",
+            strip_prefix=True,
+            redirect_https=False,
         )
 
         for event in (

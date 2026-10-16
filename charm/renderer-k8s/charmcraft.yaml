@@ -35,6 +35,9 @@ requires:
   cms:
     interface: strapi_cms
     limit: 1
+  ingress:
+    interface: ingress
+    limit: 1
 
 config:
   options:
@@ -63,3 +66,7 @@ config:
         Optional Juju user secret with keys `client` and `secret`
         (MARKETO_API_CLIENT / MARKETO_API_SECRET). Without it forms render
         and validate but cannot send. Grant it with `juju grant-secret`.
+
+charm-libs:
+  - lib: traefik_k8s.ingress
+    version: "2"

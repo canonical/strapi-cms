@@ -82,3 +82,7 @@ config:
       type: string
       default: strapi
       description: Name of the database requested from PostgreSQL. Changing it later does not move data.
+
+charm-libs:
+  - lib: traefik_k8s.ingress
+    version: "2"

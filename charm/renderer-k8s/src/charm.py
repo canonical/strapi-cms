@@ -13,6 +13,7 @@ import logging
 import secrets
 
 import ops
+from charms.traefik_k8s.v2.ingress import IngressPerAppRequirer
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,13 @@ class RendererCharm(ops.CharmBase):
     def __init__(self, framework: ops.Framework):
         super().__init__(framework)
         self.container = self.unit.get_container(CONTAINER)
+        self.ingress = IngressPerAppRequirer(
+            self,
+            port=PORT,
+            host=f"{self.app.name}.{self.model.name}.svc.cluster.local",
+            strip_prefix=True,
+            redirect_https=False,
+        )
 
         for event in (
             self.on.install,
@@ -42,6 +50,8 @@ class RendererCharm(ops.CharmBase):
             self.on.secret_changed,
         ):
             framework.observe(event, self._reconcile)
+        framework.observe(self.ingress.on.ready, self._reconcile)
+        framework.observe(self.ingress.on.revoked, self._reconcile)
 
     def _ensure_secret_key(self) -> None:
         try:
