@@ -1,11 +1,12 @@
 /**
- * Ubuntu One sign-in on the admin login and sign-up pages.
+ * Additions to the admin login and sign-up pages.
  *
- * Where the bridge is configured, Ubuntu One is the way in and the email
- * and password form is taken off the page — but not removed from the
- * product. "Log in with email" brings it back at
- * /auth/login?method=email, which is also the recovery route when
- * login.ubuntu.com is unreachable.
+ * The login page keeps Strapi's own email and password form, and
+ * Ubuntu One is not offered on it. The bridge in src/sso is still
+ * registered, so /ubuntu-sso/login works for anyone sent there
+ * directly, but nothing on the page links to it. What is added is the
+ * reason a single sign-on attempt was turned away, and a way to
+ * register when self-signup is on.
  *
  * Registering is invitation-only on this edition: REGISTER_USER_SCHEMA
  * in @strapi/admin marks `registrationToken` required, so /auth/register
@@ -14,15 +15,13 @@
  * replaced without one by a form that posts to /self-signup (see
  * src/signup) — which makes an account holding no permissions at all.
  *
- * Strapi only renders a provider list on the Enterprise edition and the
- * auth pages have no injection zone, so this works on the page directly.
- * Nothing happens until the server confirms the bridge is live
+ * The auth pages have no injection zone, so this works on the page
+ * directly. Nothing happens until the server confirms the bridge is live
  * (GET /ubuntu-sso/status), so a half-configured install keeps the
- * ordinary form and nobody is locked out by a missing secret.
+ * ordinary pages.
  */
 
 const STATUS_URL = "/ubuntu-sso/status";
-const LOGIN_URL = "/ubuntu-sso/login";
 const SIGNUP_STATUS_URL = "/self-signup/status";
 const SIGNUP_URL = "/self-signup";
 
@@ -31,8 +30,7 @@ const REGISTER_PAGE = "/auth/register";
 
 /**
  * Auth pages this touches. /auth/register-admin is left alone on
- * purpose: it creates the very first administrator, and there is no
- * account for single sign-on to sign in as yet.
+ * purpose: it creates the very first administrator.
  */
 const SSO_PAGES = [LOGIN_PAGE, REGISTER_PAGE];
 
@@ -51,30 +49,8 @@ const STYLES = `
     margin-top: 24px;
   }
 
-  .${CONTAINER_CLASS}__button {
-    display: block;
-    padding: 9px 16px;
-    border: 1px solid ${UBUNTU_ORANGE};
-    border-radius: 4px;
-    background: ${UBUNTU_ORANGE};
-    color: #ffffff;
-    font-size: 1.4rem;
-    font-weight: 600;
-    line-height: 1.4;
-    text-align: center;
-    text-decoration: none;
-  }
-
-  .${CONTAINER_CLASS}__button:hover,
-  .${CONTAINER_CLASS}__button:active {
-    background: ${UBUNTU_ORANGE_DARK};
-    border-color: ${UBUNTU_ORANGE_DARK};
-    color: #ffffff;
-  }
-
-  .${CONTAINER_CLASS}__button:focus-visible {
-    outline: 2px solid ${UBUNTU_ORANGE};
-    outline-offset: 2px;
+  .${CONTAINER_CLASS}--before {
+    margin: 0 0 24px;
   }
 
   /* The alternatives: present, but not competing with the main way in. */
@@ -179,16 +155,10 @@ const adminBase = () => {
 const query = () => new URLSearchParams(window.location.search);
 
 /**
- * Whether the email form should be left on the page.
- *
- * On the login page that is an explicit choice — the "Log in with
- * email" link. On the register page it is any invitation token, because
- * that is the only way registering can work at all.
+ * Whether the register page carries an invitation, which is the only
+ * way Strapi's own register form can work at all.
  */
-const wantsEmailForm = (page: string) =>
-  page === LOGIN_PAGE
-    ? query().get("method") === "email"
-    : Boolean(query().get("registrationToken"));
+const hasInvitation = () => Boolean(query().get("registrationToken"));
 
 /**
  * The form on the page, identified by its email field rather than by a
@@ -198,13 +168,6 @@ const findForm = () => {
   const field = document.querySelector('form input[name="email"]');
 
   return field ? field.closest("form") : null;
-};
-
-/** "Forgot your password?", which has nothing to serve without the form. */
-const findForgotPassword = () => {
-  const link = document.querySelector('a[href*="forgot-password"]');
-
-  return link ? link.parentElement : null;
 };
 
 /**
@@ -236,49 +199,36 @@ const link = (className: string, href: string, text: string) => {
   return node;
 };
 
-const build = (backendUrl: string, page: string) => {
-  const container = document.createElement("div");
-  container.className = CONTAINER_CLASS;
-
+/**
+ * Adds to the login page around Strapi's own form, which stays: the
+ * sign-in error above it and "Register with email" below it.
+ */
+const decorateLogin = (form: HTMLFormElement) => {
   const error = signInError();
 
   if (error) {
+    const container = document.createElement("div");
+    container.className = `${CONTAINER_CLASS} ${CONTAINER_CLASS}--before`;
+
     const message = element("p", "error", error);
     message.setAttribute("role", "alert");
     container.appendChild(message);
-  }
 
-  container.appendChild(
-    link(
-      "button",
-      `${backendUrl}${LOGIN_URL}`,
-      page === REGISTER_PAGE
-        ? "Sign up with Ubuntu One"
-        : "Sign in with Ubuntu One"
-    )
-  );
-
-  const alternatives = element("div", "alternatives");
-
-  if (page === LOGIN_PAGE) {
-    alternatives.appendChild(
-      link(
-        "link",
-        `${adminBase()}${LOGIN_PAGE}?method=email`,
-        "Log in with email"
-      )
-    );
+    form.insertAdjacentElement("beforebegin", container);
   }
 
   if (signup.enabled) {
+    const container = document.createElement("div");
+    container.className = CONTAINER_CLASS;
+
+    const alternatives = element("div", "alternatives");
     alternatives.appendChild(
       link("link", `${adminBase()}${REGISTER_PAGE}`, "Register with email")
     );
+    container.appendChild(alternatives);
+
+    form.insertAdjacentElement("afterend", container);
   }
-
-  container.appendChild(alternatives);
-
-  return container;
 };
 
 const field = (name: string, label: string, type = "text") => {
@@ -370,8 +320,8 @@ const buildSignup = (backendUrl: string, domains: string[]) => {
       });
 
       if (response.ok) {
-        // Straight to the email form, with the address they just used.
-        window.location.href = `${adminBase()}${LOGIN_PAGE}?method=email`;
+        // Straight to the login form, to sign in with what they just set.
+        window.location.href = `${adminBase()}${LOGIN_PAGE}`;
 
         return;
       }
@@ -410,24 +360,27 @@ const mount = (backendUrl: string) => {
     return;
   }
 
-  // An invitation, or somebody who asked for the email form: leave the
-  // page exactly as Strapi built it.
-  if (wantsEmailForm(page)) {
+  if (page === LOGIN_PAGE) {
+    decorateLogin(form as HTMLFormElement);
+
     return;
   }
 
-  const replacement =
-    page === REGISTER_PAGE && signup.enabled
-      ? buildSignup(backendUrl, signup.domains)
-      : build(backendUrl, page);
+  // An invitation, or self-signup turned off: leave the page exactly as
+  // Strapi built it.
+  if (hasInvitation() || !signup.enabled) {
+    return;
+  }
 
-  form.insertAdjacentElement("afterend", replacement);
+  form.insertAdjacentElement(
+    "afterend",
+    buildSignup(backendUrl, signup.domains)
+  );
 
-  // Taken off the page rather than hidden: the ways back in are links
-  // now, so leaving the fields in the document would only offer
-  // something that does not work from here.
+  // Taken off the page rather than hidden: Strapi's form cannot submit
+  // without an invitation, so leaving it would only offer something
+  // that does not work.
   form.remove();
-  findForgotPassword()?.remove();
 };
 
 export const mountSsoLogin = async () => {

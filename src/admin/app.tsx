@@ -250,8 +250,9 @@ export default {
     notificationStyles.textContent = NOTIFICATION_STYLES;
     document.head.appendChild(notificationStyles);
 
-    // Offers Ubuntu One sign-in on the login page when the bridge in
-    // src/sso is configured.
+    // Shows single sign-on errors and the self-signup form on the auth
+    // pages when the bridge in src/sso is configured. No Ubuntu One
+    // button is offered; the bridge's routes stay live.
     void mountSsoLogin();
 
     // Mounted in the edit view header, so the docked preview has a home
