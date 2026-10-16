@@ -44,7 +44,7 @@ const domainOf = (email: string) => email.split("@")[1]?.toLowerCase() ?? "";
  * is a yup schema meant for its own controllers, and a plain string
  * back is what this needs.
  */
-const passwordProblem = (password: unknown): string | null => {
+export const passwordProblem = (password: unknown): string | null => {
   if (typeof password !== "string" || password.length < 8) {
     return "Your password needs to be at least 8 characters.";
   }
@@ -69,7 +69,7 @@ const passwordProblem = (password: unknown): string | null => {
 };
 
 /** The permission-free role every signup gets, created on first use. */
-const noAccessRole = async (strapi: Core.Strapi) => {
+export const noAccessRole = async (strapi: Core.Strapi) => {
   const existing = await strapi.db
     .query("admin::role")
     .findOne({ where: { code: NO_ACCESS_CODE } });
