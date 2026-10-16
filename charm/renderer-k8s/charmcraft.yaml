@@ -1,0 +1,65 @@
+name: renderer-k8s
+type: charm
+title: CMS renderer
+summary: Flask renderer serving the Strapi CMS pages for ubuntu.com, canonical.com, jp.ubuntu.com and cn.ubuntu.com.
+description: |
+  Sidecar charm for the renderer rock built from
+  `renderer-rockcraft/rockcraft.yaml`.
+
+  Integrate with `strapi-cms-k8s` over the `cms` relation: that supplies
+  the Strapi API address, the preview token and the SSO secret.
+
+base: ubuntu@24.04
+platforms:
+  amd64:
+
+parts:
+  charm:
+    plugin: charm
+    source: .
+    charm-requirements: [requirements.txt]
+
+assumes:
+  - k8s-api
+
+containers:
+  renderer:
+    resource: renderer-image
+
+resources:
+  renderer-image:
+    type: oci-image
+    description: OCI image of the renderer (renderer_0.1_amd64.rock).
+
+requires:
+  cms:
+    interface: strapi_cms
+    limit: 1
+
+config:
+  options:
+    strapi-public-url:
+      type: string
+      default: http://localhost:1337
+      description: |
+        Address a browser uses to reach Strapi (STRAPI_ADMIN_URL). Sets
+        the preview iframe's frame-ancestors, so it must be exactly what
+        the editor types in the address bar.
+    strapi-media-url:
+      type: string
+      default: ""
+      description: Address a browser uses to load uploads (STRAPI_MEDIA_URL). Defaults to strapi-public-url.
+    default-site:
+      type: string
+      default: ubuntu.com
+      description: Site served when the Host header names none.
+    marketo-api-url:
+      type: string
+      default: https://066-EOV-335.mktorest.com
+      description: Marketo REST endpoint for the contact forms.
+    marketo-credentials:
+      type: secret
+      description: |
+        Optional Juju user secret with keys `client` and `secret`
+        (MARKETO_API_CLIENT / MARKETO_API_SECRET). Without it forms render
+        and validate but cannot send. Grant it with `juju grant-secret`.

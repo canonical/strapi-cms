@@ -1,0 +1,50 @@
+name: Deploy to PS7
+
+# Reusable workflow: deploys a pre-built rocks + charms to ProdStack 7.
+
+on:
+  workflow_call:
+    inputs:
+      strapi-image-url:
+        description: "Full GHCR image URL to deploy as the strapi-image resource"
+        required: true
+        type: string
+      renderer-image-url:
+        description: "Full GHCR image URL to deploy as the renderer-image resource"
+        required: true
+        type: string
+      environment:
+        description: "Target environment: staging only"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  deploy-staging:
+    if: >-
+      ${{ inputs.environment == 'staging' }}
+    runs-on: [self-hosted-linux-amd64-noble-private-endpoint-medium]
+    permissions:
+      contents: read
+    environment:
+      name: ps7-staging
+      url: ${{ vars.WEBSITE_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Deploy
+        uses: ./.github/actions/deploy-ps7
+        with:
+          strapi-image-url: ${{ inputs.strapi-image-url }}
+          renderer-image-url: ${{ inputs.renderer-image-url }}
+          strapi-app-name: ${{ vars.CHARM_NAME }}
+          renderer-app-name: ${{ vars.RENDERER_CHARM_NAME || 'renderer' }}
+          controller-name: ${{ vars.JUJU_CONTROLLER_NAME }}
+          controller-address: ${{ vars.JUJU_CONTROLLER_ADDRESS }}
+          model-name: ${{ vars.JUJU_MODEL_NAME }}
+          juju-version: ${{ vars.JUJU_VERSION || '3/stable' }}
+          juju-client-id: ${{ secrets.JUJU_CLIENT_ID }}
+          juju-client-secret: ${{ secrets.JUJU_CLIENT_SECRET }}

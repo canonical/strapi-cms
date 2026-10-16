@@ -1,0 +1,95 @@
+
+name: renderer
+base: ubuntu@24.04
+version: "0.1"
+summary: ubuntu.com CMS renderer
+description: |
+  OCI image containing the Flask renderer that serves CMS pages built in
+  the Strapi CMS for ubuntu.com, canonical.com, jp.ubuntu.com and
+  cn.ubuntu.com.
+license: GPL-3.0
+
+platforms:
+  amd64:
+
+run-user: _daemon_
+
+services:
+  renderer:
+    override: replace
+    command: /usr/bin/python3 -m gunicorn --bind 0.0.0.0:8067 --workers 2 --threads 4 --access-logfile - --error-logfile - renderer.app:app
+    startup: enabled
+    working-dir: /srv/strapi
+    user: _daemon_
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONPATH: /srv/strapi:/srv/strapi/python
+      PORT: "8067"
+      # The renderer's Strapi endpoints and secrets are set at run time:
+      # STRAPI_API_URL, STRAPI_ADMIN_URL, STRAPI_MEDIA_URL,
+      # STRAPI_PREVIEW_TOKEN, DEFAULT_SITE, CMS_SSO_SECRET, SECRET_KEY,
+      # MARKETO_API_*. See docker-compose.yml for the dev values.
+
+checks:
+  renderer-up:
+    override: replace
+    level: ready
+    period: 10s
+    timeout: 3s
+    threshold: 5
+    http:
+      url: http://127.0.0.1:8067/_status/check
+
+parts:
+  renderer-runtime:
+    plugin: nil
+    source: .
+    build-packages:
+      - python3
+      - python3-pip
+    stage-packages:
+      - python3
+      - python3.12
+      - curl
+    override-build: |
+      set -eux
+
+      mkdir -p "${CRAFT_PART_INSTALL}/srv/strapi"
+
+      cp -r renderer \
+        "${CRAFT_PART_INSTALL}/srv/strapi/renderer"
+
+      # Built by the renderer-assets part, never taken from the source.
+      rm -rf "${CRAFT_PART_INSTALL}/srv/strapi/renderer/static/css" \
+        "${CRAFT_PART_INSTALL}/srv/strapi/renderer/static/js/dist"
+
+      /usr/bin/python3 -m pip install \
+        --disable-pip-version-check \
+        --no-compile \
+        --target="${CRAFT_PART_INSTALL}/srv/strapi/python" \
+        -r renderer/requirements.txt
+
+  renderer-assets:
+    after: [renderer-runtime]
+    plugin: nil
+    source: .
+    build-snaps:
+      - node/22/stable
+    override-build: |
+      set -eux
+
+      npm ci --ignore-scripts
+      npm run build-renderer
+
+      static="${CRAFT_PART_INSTALL}/srv/strapi/renderer/static"
+      vanilla="${CRAFT_PART_INSTALL}/srv/strapi/node_modules/vanilla-framework"
+
+      mkdir -p "${static}/css" "${static}/js/dist" "${vanilla}/templates"
+
+      cp -r renderer/static/css/. "${static}/css/"
+      cp -r renderer/static/js/dist/. "${static}/js/dist/"
+
+      # renderer/app.py resolves Vanilla's macros at
+      # <root>/node_modules/vanilla-framework/templates.
+      cp -r node_modules/vanilla-framework/templates/. "${vanilla}/templates/"

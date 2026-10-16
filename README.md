@@ -546,16 +546,32 @@ Beyond the standard Strapi variables, `.env` holds:
   website if media is served from a different host to the API.
 - `npm run build && npm run start` for a production server.
 
-## Generating .rock OCI image
+## Generating .rock OCI images
 
-- This repository already contains the `rockcraft.yaml` file which builds and pack the `.rock` OCI image. 
-- To build the image simply run `rockcraft pack`.
-- To run the generate image using Docker, execute the below command:
+Two `.rock` images come out of this repository, one per Dockerfile:
+
+| File | Builds | `.rock` |
+| --- | --- | --- |
+| `rockcraft.yaml` | the Strapi backend (`Dockerfile.strapi`) | `strapi-cms_0.1_amd64.rock` |
+| `rockcraft-renderer.yaml` | the Flask renderer (`Dockerfile.renderer`) | `strapi-cms-renderer_0.1_amd64.rock` |
+
+```bash
+rockcraft pack                             # the Strapi backend
+./scripts/pack-renderer-rock.sh        # the renderer
+```
+
+To run the generated Strapi image using Docker, execute the below command:
 
 ```
 docker run -d --name strapi   -p 1337:1337   -e NODE_ENV=production   -e HOST=0.0.0.0   -e PORT=1337   -e APP_KEYS="toBeModified1,toBeModified2"   -e JWT_SECRET="toBeModified-jwt-secret"   -e API_TOKEN_SALT="anapitokensalt"   -e ADMIN_JWT_SECRET="youradminjwtsecret"   -e TRANSFER_TOKEN_SALT="transfertokensaltvalue"   -e ENCRYPTION_KEY="yourencryptionkey"   strapi-cms:0.1
 ```
 this will provide necessary environment variables required to start strapi-cms.
+
+To run the generated renderer image, point it at that Strapi instance:
+
+```
+docker run -d --name renderer   -p 8067:8067   -e STRAPI_API_URL=http://host.docker.internal:1337   -e STRAPI_ADMIN_URL=http://localhost:1337   -e STRAPI_MEDIA_URL=http://localhost:1337   -e STRAPI_PREVIEW_TOKEN="insecure_dev_preview_token"   -e DEFAULT_SITE=ubuntu.com   -e SECRET_KEY="dev-renderer-secret"   strapi-cms-renderer:0.1
+```
 
 ## PostgreSQL Integration
 To use PostgreSQL database, Strapi uses `pg` npm depedency. Make sure it is added in `package.json` and run `npm install`.

@@ -1,0 +1,253 @@
+name: Pack
+
+# Reusable workflow: builds the rocks + charms for a given git ref.
+# The repo holds two rocks (strapi-cms from ./rockcraft.yaml, renderer from
+# ./renderer-rockcraft/pack.sh) and two charms (./charm/strapi-cms-k8s and
+# ./charm/renderer-k8s); each is built in its own matrix job.
+# - Each rock is pushed to GHCR tagged with the commit SHA (immutable,
+#   so every deployment is tracked by commit id). If an image for this SHA
+#   already exists in GHCR, the build is skipped entirely.
+#
+# - Each charm is uploaded as a run artifact (charm-<name>) for the calling workflow to
+#   deploy. Since a charm only depends on its own directory (not on
+#   app source), it is restored from an actions/cache entry whenever
+#   possible instead of being rebuilt from scratch.
+#
+# This workflow is intended to be called ONCE per deploy run (see
+# .github/workflows/deploy.yaml)
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Git ref (branch, tag, or commit SHA) to build"
+        required: true
+        type: string
+      force-charm-rebuild:
+        description: "Bypass the charm cache and force a rebuild"
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      strapi_image_url:
+        description: "Full GHCR image URL of the strapi-cms rock"
+        value: ${{ jobs.resolve.outputs.strapi_image_url }}
+      renderer_image_url:
+        description: "Full GHCR image URL of the renderer rock"
+        value: ${{ jobs.resolve.outputs.renderer_image_url }}
+      sha:
+        description: "Short commit SHA that was built"
+        value: ${{ jobs.resolve.outputs.sha }}
+
+permissions: {}
+
+jobs:
+  resolve:
+    # Rocks are built with `rockcraft pack --destructive-mode` directly on
+    # the runner (no LXD container) to save time, so the runner's Ubuntu
+    # version must match the `base:` of every rockcraft.yaml.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      runner-os: ${{ steps.parse.outputs.runner-os }}
+      sha: ${{ steps.sha.outputs.sha }}
+      strapi_image_url: ${{ steps.image.outputs.strapi_image_url }}
+      renderer_image_url: ${{ steps.image.outputs.renderer_image_url }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Derive runner OS from rockcraft.yaml bases
+        id: parse
+        run: |
+          set -euo pipefail
+          RUNNER_OS=""
+          for f in rockcraft.yaml renderer-rockcraft/rockcraft.yaml; do
+            BASE_VERSION=$(sed -nE 's/^base:[[:space:]]*ubuntu@([0-9.]+)[[:space:]]*$/\1/p' "$f")
+            if [ -z "$BASE_VERSION" ]; then
+              echo "::error::Could not parse an 'ubuntu@x.y' base from $f" >&2
+              exit 1
+            fi
+            if [ -n "$RUNNER_OS" ] && [ "$RUNNER_OS" != "ubuntu-${BASE_VERSION}" ]; then
+              echo "::error::Rocks use different bases; $f has ubuntu@${BASE_VERSION}" >&2
+              exit 1
+            fi
+            RUNNER_OS="ubuntu-${BASE_VERSION}"
+          done
+          echo "runner-os=${RUNNER_OS}" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve commit SHA
+        id: sha
+        run: echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set image URLs
+        id: image
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          echo "strapi_image_url=ghcr.io/${REPOSITORY}/strapi-cms:${SHA}" >> "$GITHUB_OUTPUT"
+          echo "renderer_image_url=ghcr.io/${REPOSITORY}/renderer:${SHA}" >> "$GITHUB_OUTPUT"
+
+  pack-rock:
+    needs: resolve
+    runs-on: ${{ needs.resolve.outputs.runner-os }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rock: strapi-cms
+            pack-cmd: rockcraft pack --destructive-mode -v
+            image-url-output: strapi_image_url
+          - rock: renderer
+            # pack.sh stages the renderer sources and moves the .rock back here
+            pack-cmd: ./renderer-rockcraft/pack.sh --destructive-mode -v
+            image-url-output: renderer_image_url
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Select image URL
+        id: image
+        env:
+          STRAPI_IMAGE_URL: ${{ needs.resolve.outputs.strapi_image_url }}
+          RENDERER_IMAGE_URL: ${{ needs.resolve.outputs.renderer_image_url }}
+          ROCK: ${{ matrix.rock }}
+        run: |
+          if [ "$ROCK" = "renderer" ]; then
+            echo "image_url=${RENDERER_IMAGE_URL}" >> "$GITHUB_OUTPUT"
+          else
+            echo "image_url=${STRAPI_IMAGE_URL}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check if image already exists in GHCR
+        id: check-image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_URL: ${{ steps.image.outputs.image_url }}
+        run: |
+          set -e
+          sudo apt-get update -qq && sudo apt-get install -y skopeo
+          if skopeo inspect --creds "canonical:${GH_TOKEN}" \
+            "docker://${IMAGE_URL}" &>/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Image ${IMAGE_URL} already exists in GHCR, skipping ${{ matrix.rock }} rock build."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # caching dependencies to save time
+      - name: Cache npm dependencies
+        if: steps.check-image.outputs.exists != 'true' && matrix.rock == 'strapi-cms'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            npm-${{ runner.os }}-
+
+      - name: Cache pip dependencies
+        if: steps.check-image.outputs.exists != 'true' && matrix.rock == 'renderer'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('renderer/requirements.txt') }}
+          restore-keys: |
+            pip-${{ runner.os }}-
+
+      - name: Setup Rockcraft
+        if: steps.check-image.outputs.exists != 'true'
+        run: sudo snap install rockcraft --classic --channel=latest/stable
+
+      - name: Pack rock
+        if: steps.check-image.outputs.exists != 'true'
+        # --destructive-mode builds directly on the runner instead of
+        # spinning up an LXD container, which removes ~2-3 min of instance
+        run: sudo -E ${{ matrix.pack-cmd }}
+
+      - name: Push rock to GHCR
+        if: steps.check-image.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_URL: ${{ steps.image.outputs.image_url }}
+          ROCK: ${{ matrix.rock }}
+        run: |
+          skopeo --insecure-policy copy \
+            oci-archive:"$(ls "./${ROCK}"_*.rock)" \
+            docker://"${IMAGE_URL}" \
+            --dest-creds "canonical:${GH_TOKEN}"
+
+  pack-charm:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        charm: [strapi-cms-k8s, renderer-k8s]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Setup Charmcraft
+        run: sudo snap install charmcraft --classic --channel=latest/stable
+
+      - name: Resolve charmcraft version
+        id: charmcraft-version
+        run: echo "version=$(charmcraft version)" >> "$GITHUB_OUTPUT"
+
+      - name: Compute cache week bucket
+        id: week
+        # Belt-and-braces: force a rebuild at least once a week even if
+        # nothing under the charm directory changed, so the charm can never
+        # drift more than 7 days from upstream base images.
+        run: echo "value=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore charm cache
+        id: charm-cache
+        if: inputs.force-charm-rebuild != true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ./charm/${{ matrix.charm }}/*.charm
+          key: charm-${{ matrix.charm }}-${{ steps.charmcraft-version.outputs.version }}-${{ steps.week.outputs.value }}-${{ hashFiles(format('charm/{0}/**', matrix.charm), format('!charm/{0}/*.charm', matrix.charm)) }}
+
+      - name: Setup LXD
+        if: steps.charm-cache.outputs.cache-hit != 'true'
+        uses: canonical/setup-lxd@8c6a87bfb56aa48f3fb9b830baa18562d8bfd4ee # v1
+
+      - name: Pack charm
+        if: steps.charm-cache.outputs.cache-hit != 'true'
+        run: charmcraft pack -v --project-dir ./charm/${{ matrix.charm }}
+
+      - name: Save charm cache
+        # Cache-poisoning guard: only cache on a push trigger on main branch
+        if: >-
+          steps.charm-cache.outputs.cache-hit != 'true' &&
+          inputs.force-charm-rebuild != true &&
+          github.event_name == 'push'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ./charm/${{ matrix.charm }}/*.charm
+          key: charm-${{ matrix.charm }}-${{ steps.charmcraft-version.outputs.version }}-${{ steps.week.outputs.value }}-${{ hashFiles(format('charm/{0}/**', matrix.charm), format('!charm/{0}/*.charm', matrix.charm)) }}
+
+      - name: Upload charm artifact
+        # Always runs, whether the charm came from cache or was just built,
+        # since the deploy jobs unconditionally download these artifacts.
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: charm-${{ matrix.charm }}
+          path: ./charm/${{ matrix.charm }}/*.charm
+          if-no-files-found: error
