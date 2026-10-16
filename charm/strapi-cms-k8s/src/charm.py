@@ -13,6 +13,7 @@ import logging
 import secrets
 
 import ops
+from charms.data_platform_libs.v0.data_interfaces import DatabaseRequires
 from charms.traefik_k8s.v2.ingress import IngressPerAppRequirer
 
 logger = logging.getLogger(__name__)
@@ -47,6 +48,9 @@ class StrapiCmsCharm(ops.CharmBase):
     def __init__(self, framework: ops.Framework):
         super().__init__(framework)
         self.container = self.unit.get_container(CONTAINER)
+        self.database = DatabaseRequires(
+            self, "database", self.config["database-name"]
+        )
         self.ingress = IngressPerAppRequirer(
             self,
             port=PORT,
@@ -61,7 +65,6 @@ class StrapiCmsCharm(ops.CharmBase):
             self.on.config_changed,
             self.on.update_status,
             self.on.strapi_pebble_ready,
-            self.on.database_relation_changed,
             self.on.database_relation_broken,
             self.on.cms_relation_joined,
             self.on.cms_relation_changed,
@@ -70,40 +73,23 @@ class StrapiCmsCharm(ops.CharmBase):
             framework.observe(event, self._reconcile)
         framework.observe(self.ingress.on.ready, self._reconcile)
         framework.observe(self.ingress.on.revoked, self._reconcile)
-        framework.observe(
-            self.on.database_relation_created, self._on_database_created
-        )
+        framework.observe(self.database.on.database_created, self._reconcile)
+        framework.observe(self.database.on.endpoints_changed, self._reconcile)
 
     # -- database -------------------------------------------------------
-
-    def _on_database_created(self, event: ops.RelationCreatedEvent):
-        """Ask the provider for a database (postgresql_client v0)."""
-        if self.unit.is_leader():
-            event.relation.data[self.app]["database"] = self.config[
-                "database-name"
-            ]
-        self._reconcile(event)
 
     def _database_env(self) -> dict[str, str] | None:
         relation = self.model.get_relation("database")
         if not relation or not relation.app:
             return None
-        data = relation.data[relation.app]
+        data = self.database.fetch_relation_data().get(relation.id, {})
         endpoints = data.get("endpoints")
         username, password = data.get("username"), data.get("password")
-
-        # Newer providers put credentials in a secret instead.
-        if not (username and password) and data.get("secret-user"):
-            content = self.model.get_secret(
-                id=data["secret-user"]
-            ).get_content(refresh=True)
-            username, password = content.get("username"), content.get(
-                "password"
-            )
 
         if not (endpoints and username and password):
             return None
 
+        sslmode = self.config["database-sslmode"]
         host, _, port = endpoints.split(",")[0].rpartition(":")
         return {
             "DATABASE_CLIENT": "postgres",
@@ -113,7 +99,10 @@ class StrapiCmsCharm(ops.CharmBase):
             or self.config["database-name"],
             "DATABASE_USERNAME": username,
             "DATABASE_PASSWORD": password,
-            "DATABASE_SSL": "false",
+            "DATABASE_SSL": str(sslmode != "disable").lower(),
+            "DATABASE_SSL_REJECT_UNAUTHORIZED": str(
+                sslmode == "verify"
+            ).lower(),
         }
 
     # -- secrets --------------------------------------------------------

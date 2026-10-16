@@ -82,7 +82,16 @@ config:
       type: string
       default: strapi
       description: Name of the database requested from PostgreSQL. Changing it later does not move data.
+    database-sslmode:
+      type: string
+      default: no-verify
+      description: |
+        TLS mode for the PostgreSQL connection: `disable`, `no-verify`
+        (TLS without certificate verification) or `verify` (TLS and verify
+        the server certificate).
 
 charm-libs:
+  - lib: data_platform_libs.data_interfaces
+    version: "0"
   - lib: traefik_k8s.ingress
     version: "2"
