@@ -544,7 +544,9 @@ Beyond the standard Strapi variables, `.env` holds:
 With `SEED_TEST_DATA=true`, Strapi fills the database with test content
 when it boots, but only if the database is empty: no admin accounts, no
 content of any type, no uploads. Anything at all and it does nothing,
-so the flag is safe to leave on. The Docker stack turns it on.
+so it never writes into an install that is in use. It does make a
+Super Admin on a fresh one, so keep it off anywhere reachable. The
+Docker stack turns it on, with the password `TestPassw0rd`.
 
 It makes the example bubbles, pages in every review state (draft, in
 review, rejected, approved, published, edited since publishing), engage
