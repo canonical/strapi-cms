@@ -168,6 +168,18 @@ class StrapiCmsCharm(ops.CharmBase):
             "SEED_EXAMPLE_PAGE": str(cfg["seed-example-page"]).lower(),
         }
         env.update(db)
+        env.update(self._seed_env())
+        return env
+
+    def _seed_env(self) -> dict[str, str]:
+        enabled = self.config["seed-test-data"]
+        env = {"SEED_TEST_DATA": str(enabled).lower()}
+        secret_id = self.config.get("seed-test-password")
+        if enabled and secret_id:
+            content = self.model.get_secret(id=secret_id).get_content(
+                refresh=True
+            )
+            env["SEED_TEST_PASSWORD"] = content["password"]
         return env
 
     def _layer(self, env: dict) -> ops.pebble.LayerDict:
@@ -219,7 +231,13 @@ class StrapiCmsCharm(ops.CharmBase):
             self.unit.status = ops.WaitingStatus("waiting for leader secrets")
             return
 
-        env = self._environment(internal, shared, db)
+        try:
+            env = self._environment(internal, shared, db)
+        except (ops.SecretNotFoundError, ops.ModelError, KeyError) as exc:
+            self.unit.status = ops.BlockedStatus(
+                f"seed-test-password unreadable: {exc}"
+            )
+            return
         self.container.add_layer(
             "charm", self._layer(env), combine=True
         )

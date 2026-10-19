@@ -78,6 +78,20 @@ config:
       type: boolean
       default: false
       description: Seed example bubbles and pages (SEED_EXAMPLE_PAGE). Skips any that already exist.
+    seed-test-data:
+      type: boolean
+      default: false
+      description: |
+        Fill an empty database with test content and accounts
+        (SEED_TEST_DATA). For test deployments only; does nothing when the
+        database already has data.
+    seed-test-password:
+      type: secret
+      description: |
+        Optional Juju user secret with key `password`, the password shared
+        by every seeded test account (SEED_TEST_PASSWORD). Without it one
+        is generated and logged. Only used when seed-test-data is true.
+        Grant it with `juju grant-secret`.
     database-name:
       type: string
       default: strapi
