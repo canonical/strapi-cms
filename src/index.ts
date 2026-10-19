@@ -25,6 +25,7 @@ import { SEED_BUBBLES } from "./seed/bubbles";
 import { CONFIDENTIAL_COMPUTING_PAGES } from "./seed/confidential-computing";
 import { MLOPS_PAGES } from "./seed/mlops";
 import { OBSERVABILITY_PAGES } from "./seed/observability";
+import { seedTestData } from "./seed/test-data";
 import { settleBubbleSites, settleFormSites } from "./sites";
 import { registerSignupRoutes } from "./signup";
 import {
@@ -301,6 +302,16 @@ export default {
     }
 
     registerScheduledPublishing(strapi);
+
+    // Before the example pages: those go in per route on any install,
+    // and would leave the database not empty for this to find.
+    try {
+      await seedTestData(strapi);
+    } catch (error) {
+      strapi.log.error(
+        `Could not seed the test data: ${(error as Error).message}`
+      );
+    }
 
     try {
       await seedExamplePages(strapi);

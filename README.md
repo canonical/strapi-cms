@@ -536,6 +536,39 @@ Beyond the standard Strapi variables, `.env` holds:
 | `CACHE_PURGE_SECRET` | Shared with the website, to purge its cache on save |
 | `CMS_SSO_SECRET` | Shared with the website, to verify sign-on assertions |
 | `SEED_EXAMPLE_PAGE` | `true` creates `/cms-example` on an empty database |
+| `SEED_TEST_DATA` | `true` fills an empty database with test data and accounts (below) |
+| `SEED_TEST_PASSWORD` | The password every test account shares; generated and logged if unset |
+
+### Test data
+
+With `SEED_TEST_DATA=true`, Strapi fills the database with test content
+when it boots, but only if the database is empty: no admin accounts, no
+content of any type, no uploads. Anything at all and it does nothing,
+so it never writes into an install that is in use. It does make a
+Super Admin on a fresh one, so keep it off anywhere reachable. The
+Docker stack turns it on, with the password `TestPassw0rd`.
+
+It makes the example bubbles, pages in every review state (draft, in
+review, rejected, approved, published, edited since publishing), engage
+pages, a contact form, saved components, a user group, and these
+accounts, all `@example.com` and all sharing `SEED_TEST_PASSWORD`:
+
+| Account | Access |
+| --- | --- |
+| `admin` | Super Admin |
+| `editor` | Editor: every page, can publish |
+| `author` | Author: only their own content |
+| `mlops-owner` | Owns `/mlops`: its pages need their approval |
+| `mlops-editor` | Edits `/mlops`, cannot publish or approve |
+| `mlops-reviewer` | Reviews `/mlops`, cannot edit |
+| `observability-publisher` | Edits, publishes and deletes `/observability` |
+| `viewer` | Reads three bubbles |
+| `ceph-lead`, `ceph-writer` | Edit and review `/ceph` through the Ceph team group |
+| `no-access` | Signs in to an empty panel |
+| `inactive` | Deactivated |
+
+Seeded pages are `no_index`. To seed again, empty the database and
+restart: `task down` then `task` on the Docker stack.
 
 ## Deployment notes
 

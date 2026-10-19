@@ -503,9 +503,10 @@ const setReview = async (
   documentId: string,
   // "pending" is the panel's doing: somebody has decided, and the page
   // is still waiting on the rest of them.
-  status: "approved" | "rejected" | "pending"
+  status: "approved" | "rejected" | "pending",
+  // Whoever is signed in, unless the caller is not a request.
+  who: { id?: number; name: string } | null = currentUser(strapi)
 ) => {
-  const who = currentUser(strapi);
   const at = new Date();
 
   const draft = await strapi.db.query(PAGE_UID).findOne({
@@ -533,6 +534,80 @@ const setReview = async (
   strapi.log.info(`Page ${documentId} ${status} by ${who?.name ?? "someone"}`);
 
   return { status, by: who?.name ?? "", at: at.toISOString() };
+};
+
+/**
+ * Record somebody's approval or rejection of a page as it stands.
+ *
+ * What the approve and reject buttons do once the route has checked
+ * the person may: their own decision on the panel, then the page's
+ * single status from where the panel as a whole has got to.
+ *
+ * Exported for the test-data seed, which has no request to come from
+ * and passes the person and their roles itself. Going through here
+ * rather than writing the status means a seeded page is published past
+ * the gate, not around it.
+ */
+export const decide = async (
+  strapi: Core.Strapi,
+  documentId: string,
+  user: { id?: number; roles?: { code?: string }[] } | undefined,
+  verdict: "approved" | "rejected",
+  who: { id?: number; name: string } | null,
+  note?: string
+) => {
+  const signature = await signatureOf(strapi, documentId);
+
+  // On a panel, a decision is this person's own. The page's single
+  // review_status is written from where the panel as a whole has got
+  // to, so the rest of the CMS — the publish gate, the status on the
+  // card — reads one thing.
+  const mine = await recordDecision(
+    strapi,
+    documentId,
+    user,
+    verdict,
+    signature,
+    who?.name ?? "",
+    note
+  );
+
+  if (!mine) {
+    return { data: await setReview(strapi, documentId, verdict, who) };
+  }
+
+  const panel = await panelState(strapi, documentId, signature);
+
+  return {
+    data: await setReview(
+      strapi,
+      documentId,
+      panel.state === "approved"
+        ? "approved"
+        : panel.state === "rejected"
+          ? "rejected"
+          : "pending",
+      who
+    ),
+    panel,
+  };
+};
+
+/**
+ * Name a page's review panel on somebody's behalf, and set the page
+ * waiting on it. The seed's counterpart to POST /:documentId/reviewers.
+ */
+export const requestReviewsAs = async (
+  strapi: Core.Strapi,
+  documentId: string,
+  wanted: { userIds?: number[]; roleIds?: number[] },
+  by: { id?: number; name: string }
+) => {
+  const reviewers = await requestReviews(strapi, documentId, wanted, by);
+
+  await setReview(strapi, documentId, "pending", by);
+
+  return reviewers;
 };
 
 /**
@@ -889,45 +964,14 @@ export const registerReviewRoutes = (strapi: Core.Strapi) => {
             }
           }
 
-          const verdict = decision === "approve" ? "approved" : "rejected";
-          const signature = await signatureOf(strapi, documentId);
-
-          // On a panel, a decision is this person's own. The page's
-          // single review_status is written from where the panel as a
-          // whole has got to, so the rest of the CMS — the publish
-          // gate, the status on the card — reads one thing.
-          const mine = await recordDecision(
+          ctx.body = await decide(
             strapi,
             documentId,
             ctx.state?.user,
-            verdict,
-            signature,
-            currentUser(strapi)?.name ?? "",
+            decision === "approve" ? "approved" : "rejected",
+            currentUser(strapi),
             ctx.request.body?.note
           );
-
-          if (mine) {
-            const panel = await panelState(strapi, documentId, signature);
-
-            ctx.body = {
-              data: await setReview(
-                strapi,
-                documentId,
-                panel.state === "approved"
-                  ? "approved"
-                  : panel.state === "rejected"
-                    ? "rejected"
-                    : "pending"
-              ),
-              panel,
-            };
-
-            return;
-          }
-
-          ctx.body = {
-            data: await setReview(strapi, documentId, verdict),
-          };
         },
         config: { policies: ["admin::isAuthenticatedAdmin"] },
       },

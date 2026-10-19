@@ -83,6 +83,16 @@ services:
       # already exist — so a fresh stack has something on both ubuntu.com
       # and canonical.com to look at, and an existing one is untouched.
       SEED_EXAMPLE_PAGE: ${SEED_EXAMPLE_PAGE:-true}
+      # Fills an empty database with test content and an account at
+      # each level of access, all sharing SEED_TEST_PASSWORD; see
+      # src/seed/test-data.ts. Does nothing once the database has
+      # anything in it. The password is a development value and is not
+      # a secret: on a fresh database this stack makes a Super Admin
+      # with it, so never point this file at a database anybody else
+      # can reach. Outside this file, leaving SEED_TEST_PASSWORD unset
+      # has one generated and logged.
+      SEED_TEST_DATA: ${SEED_TEST_DATA:-true}
+      SEED_TEST_PASSWORD: ${SEED_TEST_PASSWORD:-TestPassw0rd}
       # Where each site is, for the preview button and the cache purge.
       # All four are this renderer; it tells them apart by Host.
       UBUNTU_COM_URL: ${UBUNTU_COM_URL:-http://localhost:8067}
