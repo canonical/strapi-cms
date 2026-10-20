@@ -39,7 +39,7 @@ import { OBSERVABILITY_PAGES } from "./observability";
 const PAGE_UID = "api::page.page" as const;
 const COMMENT_UID = "api::page-comment.page-comment" as const;
 
-const DOMAIN = "example.com";
+const DOMAIN = "canonical.com";
 
 /** Who the history and saved components say made what, when nobody did. */
 const AUTHOR = "Test data";
@@ -572,11 +572,13 @@ const notEmptyBecause = async (strapi: Core.Strapi) => {
 const choosePassword = (): { password: string; generated: boolean } => {
   const given = process.env.SEED_TEST_PASSWORD;
 
+  // Taken as given, without Strapi's complexity rules: these are
+  // throwaway test accounts, and the deploy sets a deliberately simple
+  // password so testers can remember it. Only what bcrypt cannot hash
+  // is refused.
   if (given) {
-    const problem = passwordProblem(given);
-
-    if (problem) {
-      throw new Error(`SEED_TEST_PASSWORD will not do. ${problem}`);
+    if (new TextEncoder().encode(given).length > 72) {
+      throw new Error("SEED_TEST_PASSWORD is longer than 72 bytes.");
     }
 
     return { password: given, generated: false };

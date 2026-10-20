@@ -106,6 +106,14 @@ runs:
           fi
         }
         deploy_or_refresh "$STRAPI_APP_NAME" strapi-cms-k8s strapi-image "$STRAPI_IMAGE_URL"
+
+        # Seed test data and accounts on boot. Strapi only acts on this
+        # when its database is empty, so it is harmless on every deploy
+        # after the first. See src/seed/test-data.ts.
+        juju config "$STRAPI_APP_NAME" \
+          seed-test-data=true \
+          seed-test-password="12341234"
+
         deploy_or_refresh "$RENDERER_APP_NAME" renderer-k8s renderer-image "$RENDERER_IMAGE_URL"
 
         # Fails harmlessly if the relation already exists

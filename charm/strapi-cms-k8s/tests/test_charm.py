@@ -31,3 +31,14 @@ def test_active_with_database_and_env():
     assert env["DATABASE_HOST"] == "pg.example" and env["DATABASE_PORT"] == "5432"
     assert len(env["APP_KEYS"].split(",")) == 4
     assert env["PREVIEW_TOKEN"] and env["CMS_SSO_SECRET"]
+    assert env["SEED_TEST_DATA"] == "false" and env["SEED_TEST_PASSWORD"] == ""
+
+
+def test_seed_test_data_config():
+    db = testing.Relation("database", remote_app_data={"endpoints": "pg.example:5432", "username": "u", "password": "p"})
+    c = ctx()
+    state = c.run(c.on.config_changed(), testing.State(
+        leader=True, relations=[db], containers=[container()],
+        config={"seed-test-data": True, "seed-test-password": "12341234"}))
+    env = state.get_container("strapi").layers["charm"].services["strapi"].environment
+    assert env["SEED_TEST_DATA"] == "true" and env["SEED_TEST_PASSWORD"] == "12341234"

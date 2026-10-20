@@ -173,6 +173,8 @@ class StrapiCmsCharm(ops.CharmBase):
             "JP_UBUNTU_COM_URL": cfg["jp-ubuntu-com-url"] or renderer,
             "CN_UBUNTU_COM_URL": cfg["cn-ubuntu-com-url"] or renderer,
             "SEED_EXAMPLE_PAGE": str(cfg["seed-example-page"]).lower(),
+            "SEED_TEST_DATA": str(cfg["seed-test-data"]).lower(),
+            "SEED_TEST_PASSWORD": cfg["seed-test-password"],
         }
         env.update(db)
         return env

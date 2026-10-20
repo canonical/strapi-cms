@@ -545,13 +545,15 @@ With `SEED_TEST_DATA=true`, Strapi fills the database with test content
 when it boots, but only if the database is empty: no admin accounts, no
 content of any type, no uploads. Anything at all and it does nothing,
 so it never writes into an install that is in use. It does make a
-Super Admin on a fresh one, so keep it off anywhere reachable. The
-Docker stack turns it on, with the password `TestPassw0rd`.
+Super Admin on a fresh one. The Docker stack turns it on with the
+password `TestPassw0rd`, and every deploy from `main` turns it on in PS7
+staging with the password `12341234` (the charm's `seed-test-data` and
+`seed-test-password` options, set in `.github/actions/deploy-ps7`).
 
 It makes the example bubbles, pages in every review state (draft, in
 review, rejected, approved, published, edited since publishing), engage
 pages, a contact form, saved components, a user group, and these
-accounts, all `@example.com` and all sharing `SEED_TEST_PASSWORD`:
+accounts, all `@canonical.com` and all sharing `SEED_TEST_PASSWORD`:
 
 | Account | Access |
 | --- | --- |

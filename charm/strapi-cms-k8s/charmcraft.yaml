@@ -78,6 +78,19 @@ config:
       type: boolean
       default: false
       description: Seed example bubbles and pages (SEED_EXAMPLE_PAGE). Skips any that already exist.
+    seed-test-data:
+      type: boolean
+      default: false
+      description: |
+        Fill an empty database with test content and accounts at each
+        access level (SEED_TEST_DATA). Does nothing once the database
+        has any data in it.
+    seed-test-password:
+      type: string
+      default: ""
+      description: |
+        Password shared by every seeded test account (SEED_TEST_PASSWORD).
+        Empty means one is generated and written to the Strapi log.
     database-name:
       type: string
       default: strapi
