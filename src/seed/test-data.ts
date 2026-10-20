@@ -21,19 +21,16 @@ import { OBSERVABILITY_PAGES } from "./observability";
  * see nothing, so a permission boundary can be checked by signing in as
  * the person on either side of it.
  *
- * Opt-in with SEED_TEST_DATA=true, and even then it only runs on an
- * empty database: no admin accounts, no content of any type, no
- * uploads. One row anywhere and it does nothing, so leaving the flag on
- * is safe — it can never write into an install that is in use. To run
- * it again, empty the database and restart.
+ * Opt-in with SEED_TEST_DATA=true, and then it runs on every boot,
+ * whatever the database holds. Each seed record is created, or put back
+ * to the seed's version if it is already there — see seedTestData for
+ * what each is matched on. Anything the seed does not name is left
+ * alone, but the seed's own pages and accounts are reset every time:
+ * edits to them, and the password on the accounts, do not survive a
+ * restart.
  *
  * Every account shares one password, SEED_TEST_PASSWORD. Without it a
- * random one is made and written to the log once, at the end.
- *
- * Unlike the example pages in src/index.ts, which go in per route on
- * any install, this is all or nothing. A half-seeded CMS is not empty,
- * so it will not be seeded again: if this stops partway, the log says
- * so, and the way back is to empty the database.
+ * random one is made and written to the log, at the end.
  */
 
 const PAGE_UID = "api::page.page" as const;
@@ -534,40 +531,14 @@ const SAVED_COMPONENTS = [
 // Doing it
 // ===
 
+const BUBBLE_UID = "api::bubble.bubble" as const;
+const GROUP_UID = "api::user-group.user-group" as const;
+const ENGAGE_UID = "api::engage-page.engage-page" as const;
+const FORM_UID = "api::contact-form.contact-form" as const;
+const SAVED_UID = "api::saved-component.saved-component" as const;
+
 const isEnabled = () =>
   (process.env.SEED_TEST_DATA ?? "false").toLowerCase() === "true";
-
-/**
- * Why the database is not empty, or null when it is.
- *
- * Every content type this app defines is counted, read off the loaded
- * schema rather than listed, so one added later is covered without
- * anybody remembering to add it here.
- */
-const notEmptyBecause = async (strapi: Core.Strapi) => {
-  const uids = [
-    "admin::user",
-    "plugin::upload.file",
-    "plugin::users-permissions.user",
-    ...Object.keys(strapi.contentTypes).filter((uid) =>
-      uid.startsWith("api::")
-    ),
-  ];
-
-  for (const uid of uids) {
-    if (!(uid in strapi.contentTypes)) {
-      continue;
-    }
-
-    const count = await strapi.db.query(uid as any).count();
-
-    if (count > 0) {
-      return `${uid} already has ${count} row${count === 1 ? "" : "s"}`;
-    }
-  }
-
-  return null;
-};
 
 const choosePassword = (): { password: string; generated: boolean } => {
   const given = process.env.SEED_TEST_PASSWORD;
@@ -604,56 +575,171 @@ type Account = {
 const nameOf = (person: { firstname?: string; lastname?: string }) =>
   [person.firstname, person.lastname].filter(Boolean).join(" ");
 
-const createAccounts = async (strapi: Core.Strapi, password: string) => {
+/**
+ * Run one piece of the seed, and log rather than stop if it fails.
+ *
+ * On an install that is in use, a seed record can collide with
+ * somebody's real one — another bubble already claiming a prefix, say —
+ * and that should cost that record, not everything after it.
+ */
+const attempt = async (
+  strapi: Core.Strapi,
+  what: string,
+  work: () => Promise<unknown>
+) => {
+  try {
+    await work();
+    return true;
+  } catch (error) {
+    strapi.log.warn(`Test data: skipped ${what}: ${(error as Error).message}`);
+    return false;
+  }
+};
+
+/**
+ * Delete every document of a type matching `where`, so the seed can
+ * write its own in its place.
+ *
+ * Through the document service, so each type's lifecycles clear up
+ * after it: a page takes its comments, review panel and history with it.
+ */
+const deleteWhere = async (
+  strapi: Core.Strapi,
+  uid: string,
+  where: Record<string, unknown>
+) => {
+  const rows = (await strapi.db
+    .query(uid as any)
+    .findMany({ where, select: ["documentId"] })) as { documentId: string }[];
+
+  for (const documentId of new Set(rows.map((row) => row.documentId))) {
+    await strapi.documents(uid as any).delete({ documentId } as any);
+  }
+};
+
+/**
+ * Create the seed bubbles, or put existing ones back as the seed has
+ * them.
+ *
+ * Updated in place rather than replaced: deleting a bubble takes its
+ * roles away from everyone holding them.
+ */
+const upsertBubbles = async (strapi: Core.Strapi) => {
+  let done = 0;
+
+  for (const bubble of SEED_BUBBLES) {
+    const ok = await attempt(strapi, `the bubble ${bubble.slug}`, async () => {
+      const existing = (await strapi.db.query(BUBBLE_UID).findOne({
+        where: { slug: bubble.slug },
+        select: ["documentId", "name", "site", "prefix"],
+      })) as { documentId: string; name: string; site: string; prefix: string } | null;
+
+      if (!existing) {
+        await strapi.documents(BUBBLE_UID).create({ data: { ...bubble } } as any);
+        return;
+      }
+
+      if (
+        existing.name !== bubble.name ||
+        existing.site !== bubble.site ||
+        existing.prefix !== bubble.prefix
+      ) {
+        await strapi.documents(BUBBLE_UID).update({
+          documentId: existing.documentId,
+          data: { ...bubble },
+        } as any);
+      }
+    });
+
+    done += ok ? 1 : 0;
+  }
+
+  return done;
+};
+
+/**
+ * Create the test accounts, or reset existing ones: name, password,
+ * active flag and roles all go back to what the seed says.
+ *
+ * Updated in place, never deleted, so anything pointing at an account —
+ * a page's owner, a review — keeps pointing at it.
+ */
+const upsertAccounts = async (strapi: Core.Strapi, password: string) => {
   // Made on first use by self-signup, so not there yet on a fresh boot.
   await noAccessRole(strapi);
+
+  const users = strapi.service("admin::user") as any;
 
   const roles = (await strapi.db
     .query("admin::role")
     .findMany({ select: ["id", "code"] })) as { id: number; code: string }[];
 
   const roleId = new Map(roles.map((role) => [role.code, role.id]));
-  const accounts = new Map<string, Account>();
 
-  for (const person of PEOPLE) {
-    const missing = person.roles.filter((code) => !roleId.has(code));
+  // A role that is missing means its bubble could not be seeded. The
+  // account still gets everything else rather than nothing.
+  const idsFor = (codes: string[], whose: string) => {
+    const missing = codes.filter((code) => !roleId.has(code));
 
     if (missing.length) {
-      throw new Error(
-        `No admin role ${missing.join(", ")} for ${emailOf(person.key)}`
+      strapi.log.warn(
+        `Test data: no admin role ${missing.join(", ")} for ${whose}`
       );
     }
 
-    const user = await (strapi.service("admin::user") as any).create({
-      email: emailOf(person.key),
+    return codes.filter((code) => roleId.has(code)).map((code) => roleId.get(code)!);
+  };
+
+  const accounts = new Map<string, Account>();
+
+  for (const person of PEOPLE) {
+    const email = emailOf(person.key);
+    const attributes = {
       firstname: person.firstname,
       lastname: person.lastname,
       password,
-      roles: person.roles.map((code) => roleId.get(code)),
+      roles: idsFor(person.roles, email),
       isActive: person.isActive ?? true,
       registrationToken: null,
-    });
+    };
+
+    const existing = (await strapi.db.query("admin::user").findOne({
+      where: { email: { $eqi: email } },
+      select: ["id"],
+    })) as { id: number } | null;
+
+    const user = existing
+      ? await users.updateById(existing.id, attributes)
+      : await users.create({ email, ...attributes });
 
     accounts.set(person.key, user);
   }
 
   for (const group of GROUPS) {
-    const missing = group.roles.filter((code) => !roleId.has(code));
-
-    if (missing.length) {
-      throw new Error(`No admin role ${missing.join(", ")} for ${group.slug}`);
-    }
-
-    // Saving the group puts its roles on its members; see src/groups.
-    await strapi.documents("api::user-group.user-group").create({
-      data: {
+    await attempt(strapi, `the group ${group.slug}`, async () => {
+      const data = {
         name: group.name,
         slug: group.slug,
         description: group.description,
-        roles: group.roles.map((code) => ({ id: roleId.get(code) })),
+        roles: idsFor(group.roles, group.slug).map((id) => ({ id })),
         members: group.members.map((key) => ({ id: accounts.get(key)!.id })),
-      },
-    } as any);
+      };
+
+      const existing = (await strapi.db.query(GROUP_UID).findOne({
+        where: { slug: group.slug },
+        select: ["documentId"],
+      })) as { documentId: string } | null;
+
+      // Saving the group puts its roles back on its members, including
+      // the ones the account reset above just took off; see src/groups.
+      if (existing) {
+        await strapi
+          .documents(GROUP_UID)
+          .update({ documentId: existing.documentId, data } as any);
+      } else {
+        await strapi.documents(GROUP_UID).create({ data } as any);
+      }
+    });
   }
 
   return accounts;
@@ -673,12 +759,24 @@ const sectionLabel = (section: Record<string, any> | undefined, index: number) =
   return `${index + 1}. ${kind}${title ? ` — ${title}` : ""}`.slice(0, 120);
 };
 
+/**
+ * Write one seed page, replacing whatever is at its route on its site.
+ *
+ * Replaced rather than updated, because the page's state is the point:
+ * a page that is meant to be waiting on a review cannot be put back
+ * into that state by editing it, only by starting it over.
+ */
 const seedPage = async (
   strapi: Core.Strapi,
   seed: Seed,
   person: (key: string) => Account
 ) => {
   const pages = strapi.documents(PAGE_UID);
+
+  await deleteWhere(strapi, PAGE_UID, {
+    route: seed.page.route,
+    site: seed.page.site,
+  });
 
   // Kept out of search engines whatever the copy says: this is test
   // data, and it may well be on a host that is reachable.
@@ -754,13 +852,11 @@ const seedPage = async (
 const seedEverything = async (strapi: Core.Strapi, password: string) => {
   // Bubbles first: their roles are made as each one is saved, and the
   // accounts below are given those roles.
-  for (const bubble of SEED_BUBBLES) {
-    await strapi.documents("api::bubble.bubble").create({ data: { ...bubble } });
-  }
+  const bubbles = await upsertBubbles(strapi);
 
   // Accounts before pages, so a page in a bubble with an owner asks
   // that owner to review it as it is created, the way it would for real.
-  const accounts = await createAccounts(strapi, password);
+  const accounts = await upsertAccounts(strapi, password);
   const person = (key: string) => {
     const account = accounts.get(key);
 
@@ -774,80 +870,104 @@ const seedEverything = async (strapi: Core.Strapi, password: string) => {
   let pages = 0;
 
   for (const seed of SEEDS) {
-    try {
-      await seedPage(strapi, seed, person);
-      pages += 1;
-    } catch (error) {
-      // One page the website refuses — its route is already served
-      // there, say — should not cost every page after it.
-      strapi.log.warn(
-        `Test data: skipped ${seed.page.route} on ${seed.page.site}: ` +
-          (error as Error).message
-      );
-    }
+    const ok = await attempt(
+      strapi,
+      `${seed.page.route} on ${seed.page.site}`,
+      () => seedPage(strapi, seed, person)
+    );
+
+    pages += ok ? 1 : 0;
   }
+
+  let engage = 0;
 
   for (const { published, ...data } of ENGAGE_PAGES) {
-    await strapi.documents("api::engage-page.engage-page").create({
-      data,
-      status: published ? "published" : "draft",
-    } as any);
+    const ok = await attempt(strapi, `the engage page ${data.path}`, async () => {
+      await deleteWhere(strapi, ENGAGE_UID, { path: data.path });
+      await strapi.documents(ENGAGE_UID).create({
+        data,
+        status: published ? "published" : "draft",
+      } as any);
+    });
+
+    engage += ok ? 1 : 0;
   }
+
+  let forms = 0;
 
   for (const data of CONTACT_FORMS) {
-    await strapi.documents("api::contact-form.contact-form").create({
-      data,
-      status: "published",
-    } as any);
+    const ok = await attempt(strapi, `the contact form ${data.slug}`, async () => {
+      await deleteWhere(strapi, FORM_UID, { slug: data.slug });
+      await strapi.documents(FORM_UID).create({
+        data,
+        status: "published",
+      } as any);
+    });
+
+    forms += ok ? 1 : 0;
   }
 
-  for (const { by, ...saved } of SAVED_COMPONENTS) {
-    await strapi.documents("api::saved-component.saved-component").create({
-      data: { ...saved, author: nameOf(person(by)) },
-    } as any);
+  let saved = 0;
+
+  for (const { by, ...component } of SAVED_COMPONENTS) {
+    const ok = await attempt(
+      strapi,
+      `the saved component "${component.name}"`,
+      async () => {
+        await deleteWhere(strapi, SAVED_UID, { name: component.name });
+        await strapi.documents(SAVED_UID).create({
+          data: { ...component, author: nameOf(person(by)) },
+        } as any);
+      }
+    );
+
+    saved += ok ? 1 : 0;
   }
 
-  return { pages };
+  return { bubbles, pages, engage, forms, saved };
 };
 
+/**
+ * Write the test data, whatever is already in the database.
+ *
+ * Every seed record is created if it is missing and put back to the
+ * seed's version if it is there, matched on what identifies it: a
+ * bubble's slug, an account's email, a page's route and site, an
+ * engage page's path, a form's slug, a saved component's name. Nothing
+ * the seed does not name is touched.
+ *
+ * Runs on every boot while SEED_TEST_DATA is on, so the seeded pages
+ * and accounts are reset each time Strapi starts.
+ */
 export const seedTestData = async (strapi: Core.Strapi) => {
   if (!isEnabled()) {
     return;
   }
 
-  const reason = await notEmptyBecause(strapi);
-
-  if (reason) {
-    strapi.log.info(
-      `Test data: not seeding, the database is not empty (${reason})`
-    );
-    return;
-  }
-
   const { password, generated } = choosePassword();
 
-  strapi.log.info("Test data: the database is empty, seeding it");
+  strapi.log.info("Test data: writing the seed records");
+
+  let done: Awaited<ReturnType<typeof seedEverything>>;
 
   try {
-    const { pages } = await recordingAs(AUTHOR, () =>
-      seedEverything(strapi, password)
-    );
-
-    strapi.log.info(
-      `Test data: seeded ${SEED_BUBBLES.length} bubbles, ${pages} of ` +
-        `${SEEDS.length} pages, ${ENGAGE_PAGES.length} engage pages, ` +
-        `${CONTACT_FORMS.length} contact form, ` +
-        `${SAVED_COMPONENTS.length} saved components and ` +
-        `${PEOPLE.length} accounts`
-    );
+    done = await recordingAs(AUTHOR, () => seedEverything(strapi, password));
   } catch (error) {
     strapi.log.error(
       `Test data: stopped partway: ${(error as Error).message}. The ` +
-        `database is no longer empty, so this will not run again on its ` +
-        `own; empty it and restart to start over.`
+        `next boot will try again.`
     );
     return;
   }
+
+  strapi.log.info(
+    `Test data: wrote ${done.bubbles} of ${SEED_BUBBLES.length} bubbles, ` +
+      `${done.pages} of ${SEEDS.length} pages, ` +
+      `${done.engage} of ${ENGAGE_PAGES.length} engage pages, ` +
+      `${done.forms} of ${CONTACT_FORMS.length} contact forms, ` +
+      `${done.saved} of ${SAVED_COMPONENTS.length} saved components and ` +
+      `${PEOPLE.length} accounts`
+  );
 
   const width = Math.max(...PEOPLE.map(({ key }) => emailOf(key).length));
 

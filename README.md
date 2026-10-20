@@ -536,19 +536,21 @@ Beyond the standard Strapi variables, `.env` holds:
 | `CACHE_PURGE_SECRET` | Shared with the website, to purge its cache on save |
 | `CMS_SSO_SECRET` | Shared with the website, to verify sign-on assertions |
 | `SEED_EXAMPLE_PAGE` | `true` creates `/cms-example` on an empty database |
-| `SEED_TEST_DATA` | `true` fills an empty database with test data and accounts (below) |
+| `SEED_TEST_DATA` | `true` writes test data and accounts on every boot (below) |
 | `SEED_TEST_PASSWORD` | The password every test account shares; generated and logged if unset |
 
 ### Test data
 
-With `SEED_TEST_DATA=true`, Strapi fills the database with test content
-when it boots, but only if the database is empty: no admin accounts, no
-content of any type, no uploads. Anything at all and it does nothing,
-so it never writes into an install that is in use. It does make a
-Super Admin on a fresh one. The Docker stack turns it on with the
-password `TestPassw0rd`, and every deploy from `main` turns it on in PS7
-staging with the password `12341234` (the charm's `seed-test-data` and
-`seed-test-password` options, set in `.github/actions/deploy-ps7`).
+With `SEED_TEST_DATA=true`, Strapi writes test content every time it
+boots, whatever is already in the database. Each seed record is created
+if it is missing, or reset to the seed's version if it exists: bubbles
+by slug, accounts by email, pages by route and site, engage pages by
+path, the form by slug, saved components by name. Nothing else is
+touched, but edits to seeded pages and accounts are lost on restart.
+The Docker stack turns it on with the password `TestPassw0rd`, and
+every deploy from `main` turns it on in PS7 staging with the password
+`12341234` (the charm's `seed-test-data` and `seed-test-password`
+options, set in `.github/actions/deploy-ps7`).
 
 It makes the example bubbles, pages in every review state (draft, in
 review, rejected, approved, published, edited since publishing), engage
@@ -569,8 +571,7 @@ accounts, all `@canonical.com` and all sharing `SEED_TEST_PASSWORD`:
 | `no-access` | Signs in to an empty panel |
 | `inactive` | Deactivated |
 
-Seeded pages are `no_index`. To seed again, empty the database and
-restart: `task down` then `task` on the Docker stack.
+Seeded pages are `no_index`. To reset them, restart Strapi.
 
 ## Deployment notes
 

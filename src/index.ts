@@ -303,8 +303,8 @@ export default {
 
     registerScheduledPublishing(strapi);
 
-    // Before the example pages: those go in per route on any install,
-    // and would leave the database not empty for this to find.
+    // Before the example pages, so the seed's bubbles are there for any
+    // example page to land in.
     try {
       await seedTestData(strapi);
     } catch (error) {

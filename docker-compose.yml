@@ -83,10 +83,11 @@ services:
       # already exist — so a fresh stack has something on both ubuntu.com
       # and canonical.com to look at, and an existing one is untouched.
       SEED_EXAMPLE_PAGE: ${SEED_EXAMPLE_PAGE:-true}
-      # Fills an empty database with test content and an account at
-      # each level of access, all sharing SEED_TEST_PASSWORD; see
-      # src/seed/test-data.ts. Does nothing once the database has
-      # anything in it. The password is a development value and is not
+      # Writes test content and an account at each level of access, all
+      # sharing SEED_TEST_PASSWORD, on every boot; see
+      # src/seed/test-data.ts. Resets the seed's own pages and accounts
+      # each time and leaves everything else alone. The password is a
+      # development value and is not
       # a secret: on a fresh database this stack makes a Super Admin
       # with it, so never point this file at a database anybody else
       # can reach. Outside this file, leaving SEED_TEST_PASSWORD unset
