@@ -35,6 +35,9 @@ requires:
   cms:
     interface: strapi_cms
     limit: 1
+  ingress:
+    interface: ingress
+    limit: 1
 
 config:
   options:

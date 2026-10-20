@@ -31,6 +31,7 @@ Behind an ingress, integrate the CMS with an ingress provider (`traefik-k8s`, or
 
 ```bash
 juju integrate strapi-cms:ingress ingress-configurator:ingress
+juju integrate renderer:ingress renderer-ingress-configurator:ingress
 ```
 
 The renderer address and any setup without an ingress relation still use config:
