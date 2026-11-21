@@ -15,7 +15,7 @@ pyyaml==6.0.2
 # from 0.3, and an older one fails at render time rather than install.
 markdown==3.8.1
 beautifulsoup4==4.12.3
-nh3==0.3.6
+nh3==0.3.8
 
 # Ubuntu SSO for the CMS admin: OpenID 2.0 against login.ubuntu.com.
 # Only needed when CMS_SSO_SECRET is set; the renderer logs and carries
