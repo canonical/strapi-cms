@@ -18,11 +18,11 @@
     "build-renderer": "npm run build-renderer-css && npm run build-renderer-js"
   },
   "dependencies": {
-    "@strapi/database": "5.53.0",
+    "@strapi/database": "5.66.0",
     "@strapi/design-system": "2.2.4",
-    "@strapi/plugin-cloud": "5.53.0",
-    "@strapi/plugin-users-permissions": "5.53.0",
-    "@strapi/strapi": "5.53.0",
+    "@strapi/plugin-cloud": "5.66.0",
+    "@strapi/plugin-users-permissions": "5.66.0",
+    "@strapi/strapi": "5.66.0",
     "better-sqlite3": "12.8.0",
     "fractional-indexing": "3.2.0",
     "pg": "^8.23.0",
