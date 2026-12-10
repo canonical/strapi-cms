@@ -40,7 +40,7 @@
     "esbuild": "^0.25.12",
     "intl-tel-input": "^24.3.5",
     "sass": "^1.105.1",
-    "typescript": "^5"
+    "typescript": "^7.0.0"
   },
   "engines": {
     "node": ">=20.0.0 <=26.x.x",
