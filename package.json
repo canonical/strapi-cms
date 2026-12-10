@@ -30,7 +30,7 @@
     "react-dom": "^18.0.0",
     "react-router-dom": "^6.30.3",
     "styled-components": "^6.0.0",
-    "vanilla-framework": "4.58.1"
+    "vanilla-framework": "4.62.4"
   },
   "devDependencies": {
     "@canonical/global-nav": "^3.9.0",
