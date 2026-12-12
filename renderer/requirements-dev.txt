@@ -2,7 +2,7 @@
 
 black==24.10.0
 flake8==7.1.1
-pytest==8.3.4
+pytest==9.0.3
 
 # The SQLite -> Postgres migration in scripts/ runs on the host, against
 # the published port, so its driver lives here rather than in the image.
